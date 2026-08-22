@@ -64,7 +64,9 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
         if (pick) setDocPath(pick.path);
         else {
           setLoading(false);
-          setError('No markdown notes found in the repository.');
+          setError(
+            'No markdown notes found in the file store. If the server runs with FILE_SOURCE=blob, re-run `npm run upload:blob` so the .md files are mirrored to the container.'
+          );
         }
       })
       .catch((e) => {
