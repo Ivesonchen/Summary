@@ -28,6 +28,7 @@ interface FileExplorerProps {
   onSelectProblemFile: (problem: ProblemNode, lang: ProblemLanguage) => void;
   onCreate: () => void;
   onSync: () => void;
+  onOpenRoadmap: () => void;
   loading: boolean;
   error: string | null;
   open?: boolean;
@@ -316,6 +317,7 @@ export default function FileExplorer({
   onSelectProblemFile,
   onCreate,
   onSync,
+  onOpenRoadmap,
   loading,
   error,
   open = false,
@@ -414,6 +416,17 @@ export default function FileExplorer({
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar p-sm">
+          <button
+            onClick={() => {
+              onOpenRoadmap();
+              onClose?.();
+            }}
+            title="Browse the practice roadmap and jump straight to a problem"
+            className="w-full mb-sm bg-primary/10 border border-primary/30 text-primary px-md py-2 rounded font-code-sm text-code-sm hover:bg-primary/20 transition-colors flex items-center justify-center gap-xs"
+          >
+            <Icon name="map" size={18} />
+            Roadmap
+          </button>
           <StudySection
             entries={studyEntries}
             onOpen={onOpenStudy}

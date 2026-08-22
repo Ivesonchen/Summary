@@ -15,6 +15,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // File extensions we consider "algorithm source" files.
 export const SOURCE_EXT = new Set(['.java', '.py', '.ts', '.js', '.tsx', '.jsx', '.cpp', '.c', '.go']);
 
+// Markdown notes (cheatsheets, roadmaps) surfaced read-only through /api/doc.
+export const DOC_EXT = new Set(['.md']);
+
 // Folders never surfaced in the explorer (disk walk only).
 const IGNORED = new Set([
   'node_modules',
@@ -200,8 +203,22 @@ class FileStore {
   async getFile() {
     throw new Error('not implemented');
   }
+  async listDocPaths() {
+    throw new Error('not implemented');
+  }
+  async getDoc() {
+    throw new Error('not implemented');
+  }
   rootName() {
     return 'Algorithms';
+  }
+
+  /** Markdown notes in the repo, sorted with the roadmap-style docs first. */
+  async getDocs() {
+    const paths = await this.listDocPaths();
+    return paths
+      .map((p) => ({ path: p, name: path.basename(p, '.md'), folder: path.dirname(p) === '.' ? '' : path.dirname(p) }))
+      .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   }
 
   /** Invalidate the cached tree (call after any write). */
@@ -472,6 +489,41 @@ class DiskFileStore extends FileStore {
     return fs.readFileSync(this._resolveInside(relPath));
   }
 
+  async listDocPaths() {
+    const out = [];
+    const walk = (absDir, relDir) => {
+      let entries;
+      try {
+        entries = fs.readdirSync(absDir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.name.startsWith('.')) continue;
+        if (IGNORED.has(entry.name)) continue;
+        const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(path.join(absDir, entry.name), rel);
+        else if (entry.isFile() && DOC_EXT.has(path.extname(entry.name).toLowerCase())) out.push(rel);
+      }
+    };
+    walk(this.root, '');
+    return out;
+  }
+
+  async getDoc(relPath) {
+    const ext = path.extname(relPath).toLowerCase();
+    if (!DOC_EXT.has(ext)) throw new FileError('Not a markdown document', 400);
+    const absPath = this._resolveInside(relPath);
+    let stat;
+    try {
+      stat = fs.statSync(absPath);
+    } catch {
+      throw new FileError('Not found', 404);
+    }
+    if (!stat.isFile()) throw new FileError('Not a file', 400);
+    return { path: relPath, content: fs.readFileSync(absPath, 'utf8') };
+  }
+
   async getFile(relPath) {
     // Resolve and ensure the result stays inside root (path-traversal guard).
     const absPath = path.resolve(this.root, relPath);
@@ -566,6 +618,29 @@ class BlobFileStore extends FileStore {
   /** Read raw bytes of a blob (for sync). */
   async readRawBytes(relPath) {
     return this.container.getBlobClient(relPath).downloadToBuffer();
+  }
+
+  async listDocPaths() {
+    const out = [];
+    for await (const blob of this.container.listBlobsFlat()) {
+      const name = blob.name;
+      if (!DOC_EXT.has(path.extname(name).toLowerCase())) continue;
+      if (IGNORED.has(name.split('/')[0])) continue;
+      out.push(name);
+    }
+    return out;
+  }
+
+  async getDoc(relPath) {
+    const ext = path.extname(relPath).toLowerCase();
+    if (!DOC_EXT.has(ext)) throw new FileError('Not a markdown document', 400);
+    try {
+      const buffer = await this.container.getBlobClient(relPath).downloadToBuffer();
+      return { path: relPath, content: buffer.toString('utf8') };
+    } catch (err) {
+      if (err.statusCode === 404) throw new FileError('Not found', 404);
+      throw new FileError('Failed to read document', 500);
+    }
   }
 
   async getFile(relPath) {

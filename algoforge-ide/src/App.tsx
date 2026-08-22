@@ -6,6 +6,7 @@ import PracticePane from './components/Editor/PracticePane';
 import BottomPanel from './components/BottomPanel/Console';
 import CreateDialog from './components/CreateDialog';
 import GitHubDialog from './components/GitHubDialog';
+import RoadmapDialog from './components/RoadmapDialog';
 import { extToLanguage, extToMonaco, fetchFile, fetchProblem, fetchTree, runCode, saveSolution, savePlaygroundSolution } from './lib/api';
 import { compareRuns } from './lib/compare';
 import { pickReviewNext, useStudy } from './lib/study';
@@ -93,6 +94,7 @@ export default function App() {
   const [activeProblem, setActiveProblem] = useState<ProblemNode | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
+  const [roadmapOpen, setRoadmapOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false); // mobile sidebar drawer
 
   // Adjustable split between the two editor panes (left width %, desktop only).
@@ -231,6 +233,25 @@ export default function App() {
       else setStatus('That problem is no longer in the tree.');
     },
     [sections, handleSelectProblem]
+  );
+
+  // Open a repo path coming from a roadmap link. The link may point at a
+  // specific solution file or at the problem folder itself. Returns false when
+  // the path doesn't correspond to a problem in the tree.
+  const handleOpenFromDoc = useCallback(
+    async (repoPath: string) => {
+      const isFile = /\.(java|py|js|ts|tsx|jsx|cpp|c|go)$/i.test(repoPath);
+      const problemPath = isFile ? repoPath.slice(0, repoPath.lastIndexOf('/')) : repoPath;
+      const found = findProblem(sections, problemPath);
+      if (!found) return false;
+
+      const lang = isFile ? found.languages.find((l) => l.path === repoPath) : undefined;
+      if (lang) await handleSelectProblemFile(found, lang);
+      else await handleSelectProblem(found);
+      setNavOpen(false);
+      return true;
+    },
+    [sections, handleSelectProblem, handleSelectProblemFile]
   );
 
   // Pick the most-due problem from the study set and open it.
@@ -411,6 +432,7 @@ export default function App() {
           onSelectProblemFile={handleSelectProblemFile}
           onCreate={() => setCreateOpen(true)}
           onSync={() => setGithubOpen(true)}
+          onOpenRoadmap={() => setRoadmapOpen(true)}
           loading={treeLoading}
           error={treeError}
           open={navOpen}
@@ -504,6 +526,9 @@ export default function App() {
         />
       )}
       {githubOpen && <GitHubDialog onClose={() => setGithubOpen(false)} />}
+      {roadmapOpen && (
+        <RoadmapDialog onClose={() => setRoadmapOpen(false)} onOpenProblem={handleOpenFromDoc} />
+      )}
     </div>
   );
 }

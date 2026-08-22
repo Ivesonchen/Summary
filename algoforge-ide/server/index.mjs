@@ -72,6 +72,29 @@ app.get('/api/file', async (req, res) => {
   }
 });
 
+// GET /api/docs -> { docs: [{ path, name, folder }] } (markdown notes, e.g. the practice roadmap).
+app.get('/api/docs', async (_req, res) => {
+  try {
+    res.json({ docs: await store.getDocs() });
+  } catch (err) {
+    console.error('docs error:', err);
+    res.status(500).json({ error: 'Failed to list documents' });
+  }
+});
+
+// GET /api/doc?path=Cheatsheets/Interview-Problem-Categories.md -> { path, content }.
+app.get('/api/doc', async (req, res) => {
+  const relPath = String(req.query.path || '');
+  if (!relPath) return res.status(400).json({ error: 'Missing path' });
+  try {
+    res.json(await store.getDoc(relPath));
+  } catch (err) {
+    if (err instanceof FileError) return res.status(err.status).json({ error: err.message });
+    console.error('doc error:', err);
+    res.status(500).json({ error: 'Failed to read document' });
+  }
+});
+
 // GET /api/problem?path=<algorithm folder> -> { path, meta } (meta.json contents, e.g. { group }).
 app.get('/api/problem', async (req, res) => {
   const relPath = String(req.query.path || '');
