@@ -7,6 +7,7 @@ import BottomPanel from './components/BottomPanel/Console';
 import CreateDialog from './components/CreateDialog';
 import GitHubDialog from './components/GitHubDialog';
 import RoadmapDialog from './components/RoadmapDialog';
+import StudyDashboard from './components/StudyDashboard';
 import { extToLanguage, extToMonaco, fetchFile, fetchProblem, fetchTree, runCode, saveSolution, savePlaygroundSolution } from './lib/api';
 import { compareRuns } from './lib/compare';
 import { pickReviewNext, useStudy } from './lib/study';
@@ -95,6 +96,8 @@ export default function App() {
   const [createOpen, setCreateOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
+  // When true the review schedule replaces both editor panes.
+  const [studyPageOpen, setStudyPageOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false); // mobile sidebar drawer
 
   // Adjustable split between the two editor panes (left width %, desktop only).
@@ -226,11 +229,17 @@ export default function App() {
   );
 
   // Open a study-set problem by its path (resolve the node from the tree).
+  // Opening a problem always returns to the editor, so picking one from the
+  // review schedule drops straight into practising it.
   const handleOpenStudy = useCallback(
     (path: string) => {
       const found = findProblem(sections, path);
-      if (found) handleSelectProblem(found);
-      else setStatus('That problem is no longer in the tree.');
+      if (found) {
+        setStudyPageOpen(false);
+        handleSelectProblem(found);
+      } else {
+        setStatus('That problem is no longer in the tree.');
+      }
     },
     [sections, handleSelectProblem]
   );
@@ -248,6 +257,7 @@ export default function App() {
       const lang = isFile ? found.languages.find((l) => l.path === repoPath) : undefined;
       if (lang) await handleSelectProblemFile(found, lang);
       else await handleSelectProblem(found);
+      setStudyPageOpen(false);
       setNavOpen(false);
       return true;
     },
@@ -441,80 +451,93 @@ export default function App() {
           onOpenStudy={handleOpenStudy}
           onReviewNext={handleReviewNext}
           onRemoveStudy={study.remove}
+          onOpenStudyDashboard={() => setStudyPageOpen(true)}
         />
         <div className="flex-1 flex flex-col min-w-0">
-          <div
-            ref={editorRowRef}
-            className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden gap-panel-gap bg-outline-variant/30 min-h-0"
-          >
-            <div
-              className="flex w-full md:w-[var(--editor-split)] md:min-w-0 min-h-[60vh] md:min-h-0"
-              style={{ ['--editor-split' as string]: `${leftPct}%` }}
-            >
-              <SolutionPane
-                content={solution}
-                monacoLang={monacoLang}
-                fileName={solutionName}
-                loading={fileLoading}
-                onChange={(v) => {
-                  setSolution(v);
-                  setSolutionDirty(true);
-                }}
-                onReset={handleResetSolution}
-                onSave={handleSaveSolution}
-                onRun={() => handleRun('solution')}
-                runnable={language !== 'unknown'}
+          {studyPageOpen ? (
+            <StudyDashboard
+              entries={study.entries}
+              onOpen={handleOpenStudy}
+              onRemove={study.remove}
+              onReviewNext={handleReviewNext}
+              onClose={() => setStudyPageOpen(false)}
+            />
+          ) : (
+            <>
+              <div
+                ref={editorRowRef}
+                className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden gap-panel-gap bg-outline-variant/30 min-h-0"
+              >
+                <div
+                  className="flex w-full md:w-[var(--editor-split)] md:min-w-0 min-h-[60vh] md:min-h-0"
+                  style={{ ['--editor-split' as string]: `${leftPct}%` }}
+                >
+                  <SolutionPane
+                    content={solution}
+                    monacoLang={monacoLang}
+                    fileName={solutionName}
+                    loading={fileLoading}
+                    onChange={(v) => {
+                      setSolution(v);
+                      setSolutionDirty(true);
+                    }}
+                    onReset={handleResetSolution}
+                    onSave={handleSaveSolution}
+                    onRun={() => handleRun('solution')}
+                    runnable={language !== 'unknown'}
+                    running={running}
+                    canSave={activeProblem != null}
+                    dirty={solutionDirty}
+                    saving={savingSolution}
+                    onMarkDone={handleMarkDone}
+                    canMarkDone={activeProblem != null}
+                    isDone={activeProblem != null && study.isDone(activeProblem.path)}
+                    chatContext={{
+                      title,
+                      language,
+                      solution,
+                      practice,
+                    }}
+                  />
+                </div>
+                {/* Draggable divider between the two editor panes (desktop only). */}
+                <div
+                  onMouseDown={startSplit}
+                  onDoubleClick={() => {
+                    setLeftPct(50);
+                    localStorage.setItem('editorSplit', '50');
+                  }}
+                  role="separator"
+                  aria-orientation="vertical"
+                  title="Drag to resize · double-click to reset"
+                  className="hidden md:block w-1 shrink-0 cursor-col-resize hover:bg-primary/40 active:bg-primary/60 transition-colors"
+                />
+                <PracticePane
+                  value={practice}
+                  monacoLang={practiceMonaco}
+                  languages={SUPPORTED_EXTS}
+                  activeExt={practiceExt}
+                  onSwitchLanguage={handleSwitchPracticeLanguage}
+                  onChange={setPractice}
+                  onReset={() => setPractice(STARTER[practiceLang])}
+                  onRun={() => handleRun('practice')}
+                  onSave={handleSavePractice}
+                  runnable={practiceLang !== 'unknown'}
+                  running={running}
+                  canSave={activeProblem != null && practiceLang !== 'unknown'}
+                  saving={savingVariant}
+                />
+              </div>
+              <BottomPanel
+                stdin={stdin}
+                onStdinChange={setStdin}
+                practiceResult={practiceResult}
+                testOutcome={testOutcome}
+                status={status}
                 running={running}
-                canSave={activeProblem != null}
-                dirty={solutionDirty}
-                saving={savingSolution}
-                onMarkDone={handleMarkDone}
-                canMarkDone={activeProblem != null}
-                isDone={activeProblem != null && study.isDone(activeProblem.path)}
-                chatContext={{
-                  title,
-                  language,
-                  solution,
-                  practice,
-                }}
               />
-            </div>
-            {/* Draggable divider between the two editor panes (desktop only). */}
-            <div
-              onMouseDown={startSplit}
-              onDoubleClick={() => {
-                setLeftPct(50);
-                localStorage.setItem('editorSplit', '50');
-              }}
-              role="separator"
-              aria-orientation="vertical"
-              title="Drag to resize · double-click to reset"
-              className="hidden md:block w-1 shrink-0 cursor-col-resize hover:bg-primary/40 active:bg-primary/60 transition-colors"
-            />
-            <PracticePane
-              value={practice}
-              monacoLang={practiceMonaco}
-              languages={SUPPORTED_EXTS}
-              activeExt={practiceExt}
-              onSwitchLanguage={handleSwitchPracticeLanguage}
-              onChange={setPractice}
-              onReset={() => setPractice(STARTER[practiceLang])}
-              onRun={() => handleRun('practice')}
-              onSave={handleSavePractice}
-              runnable={practiceLang !== 'unknown'}
-              running={running}
-              canSave={activeProblem != null && practiceLang !== 'unknown'}
-              saving={savingVariant}
-            />
-          </div>
-          <BottomPanel
-            stdin={stdin}
-            onStdinChange={setStdin}
-            practiceResult={practiceResult}
-            testOutcome={testOutcome}
-            status={status}
-            running={running}
-          />
+            </>
+          )}
         </div>
       </main>
       {createOpen && (

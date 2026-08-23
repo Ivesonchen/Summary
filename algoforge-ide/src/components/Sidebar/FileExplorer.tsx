@@ -37,6 +37,7 @@ interface FileExplorerProps {
   onOpenStudy: (path: string) => void;
   onReviewNext: () => void;
   onRemoveStudy: (path: string) => void;
+  onOpenStudyDashboard: () => void;
 }
 
 // Icon per known top-level section; falls back to a folder icon.
@@ -360,6 +361,7 @@ export default function FileExplorer({
   onOpenStudy,
   onReviewNext,
   onRemoveStudy,
+  onOpenStudyDashboard,
 }: FileExplorerProps) {
   // On mobile, selecting an item should also dismiss the drawer.
   const selectAndClose = (file: FileNode) => {
@@ -467,6 +469,10 @@ export default function FileExplorer({
             onOpen={onOpenStudy}
             onReviewNext={onReviewNext}
             onRemove={onRemoveStudy}
+            onOpenDashboard={() => {
+              onOpenStudyDashboard();
+              onClose?.();
+            }}
             selectedPath={selectedPath}
           />
           {loading && (

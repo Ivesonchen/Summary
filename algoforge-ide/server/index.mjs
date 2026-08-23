@@ -282,6 +282,8 @@ app.post('/api/chat', async (req, res) => {
 // GET /api/study -> the persisted study entries array (cross-device).
 app.get('/api/study', async (_req, res) => {
   try {
+    // Progress changes constantly; never let a proxy or the browser cache it.
+    res.set('Cache-Control', 'no-store');
     res.json(await studyStore.get());
   } catch (err) {
     console.error('study get error:', err);

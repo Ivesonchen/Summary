@@ -7,6 +7,7 @@ interface StudySectionProps {
   onOpen: (path: string) => void;
   onReviewNext: () => void;
   onRemove: (path: string) => void;
+  onOpenDashboard: () => void;
   selectedPath: string | null;
 }
 
@@ -22,6 +23,7 @@ export default function StudySection({
   onOpen,
   onReviewNext,
   onRemove,
+  onOpenDashboard,
   selectedPath,
 }: StudySectionProps) {
   const [open, setOpen] = useState(true);
@@ -49,6 +51,17 @@ export default function StudySection({
             {dueCount} due
           </span>
         )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenDashboard();
+          }}
+          title="Open the full review schedule"
+          aria-label="Open the full review schedule"
+          className={`${dueCount > 0 ? '' : 'ml-auto'} shrink-0 text-outline hover:text-primary`}
+        >
+          <Icon name="open_in_full" size={14} />
+        </button>
       </div>
 
       {open && (
@@ -61,6 +74,15 @@ export default function StudySection({
           >
             <Icon name="bolt" size={16} />
             Review Next
+          </button>
+
+          <button
+            onClick={onOpenDashboard}
+            title="See the whole schedule by day, week or month"
+            className="w-full flex items-center justify-center gap-xs px-md py-1.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/50 transition-colors font-code-sm text-code-sm"
+          >
+            <Icon name="calendar_month" size={15} />
+            Review Schedule
           </button>
 
           {entries.length === 0 ? (
