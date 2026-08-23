@@ -195,6 +195,11 @@ class FileStore {
     this._treeCache = null;
     this._treeCacheAt = 0;
     this._treeTtlMs = 30000;
+    // Resolving a problem's group costs one blob round trip, and there are
+    // hundreds of them. Keep results across tree rebuilds; groups rarely change.
+    this._groupCache = new Map();
+    this._groupCacheAt = 0;
+    this._groupTtlMs = 10 * 60 * 1000;
   }
 
   async listSourcePaths() {
@@ -253,6 +258,7 @@ class FileStore {
     await this.writeFile(solutionPath, EXT_STARTERS[ext]);
     const meta = Number.isFinite(Number(group)) ? { group: Number(group) } : {};
     await this.writeFile(`${problemPath}/meta.json`, JSON.stringify(meta, null, 2) + '\n');
+    this._groupCache.delete(problemPath);
     this.invalidateTree();
     return { problemPath, solutionPath };
   }
@@ -337,19 +343,29 @@ class FileStore {
     return { solutionPath, variant, ext };
   }
 
-  /** Read the numeric `group` for each problem folder path (batched). */
+  /**
+   * Read the numeric `group` for each problem folder path. Only paths missing
+   * from the cache are fetched, and those fan out wide because each one is an
+   * independent round trip rather than CPU work.
+   */
   async getGroupsForProblems(problemPaths) {
-    const groups = new Map();
-    const batchSize = 25;
-    for (let i = 0; i < problemPaths.length; i += batchSize) {
-      const batch = problemPaths.slice(i, i + batchSize);
+    if (Date.now() - this._groupCacheAt > this._groupTtlMs) {
+      this._groupCache.clear();
+      this._groupCacheAt = Date.now();
+    }
+
+    const missing = problemPaths.filter((p) => !this._groupCache.has(p));
+    const batchSize = 64;
+    for (let i = 0; i < missing.length; i += batchSize) {
+      const batch = missing.slice(i, i + batchSize);
       const metas = await Promise.all(batch.map((p) => this.getMeta(p).catch(() => ({}))));
       batch.forEach((p, idx) => {
         const g = metas[idx] ? metas[idx].group : undefined;
-        groups.set(p, typeof g === 'number' ? g : null);
+        this._groupCache.set(p, typeof g === 'number' ? g : null);
       });
     }
-    return groups;
+
+    return new Map(problemPaths.map((p) => [p, this._groupCache.get(p) ?? null]));
   }
 
   async getTree() {
