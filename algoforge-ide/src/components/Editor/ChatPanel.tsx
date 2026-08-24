@@ -8,6 +8,8 @@ import type { ChatMessage } from '../../types';
 // Context about what the user is currently viewing, folded into the system prompt
 // so the assistant can answer about the open problem/solution.
 export interface ChatContext {
+  /** Problem folder path — identifies the problem independently of its title, which is not unique. */
+  problemPath: string | null;
   title: string | null;
   language: string;
   solution: string;
@@ -230,6 +232,19 @@ export default function ChatPanel({ context }: ChatPanelProps) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, loading]);
 
+  // Moving to a different problem starts a fresh conversation — the old thread
+  // is about code that is no longer on screen. Switching language or variant
+  // within the same problem keeps the history.
+  const openProblemRef = useRef<string | null>(context.problemPath ?? context.title);
+  useEffect(() => {
+    const problemKey = context.problemPath ?? context.title;
+    if (openProblemRef.current === problemKey) return;
+    openProblemRef.current = problemKey;
+    setMessages([]);
+    setInput('');
+    setError(null);
+  }, [context.problemPath, context.title]);
+
   // Auto-present the opened solution as a structured problem write-up so the
   // empty-state gives a full overview. Keyed by title+language so it runs once
   // per problem and refreshes when a different problem/file is opened. The
@@ -243,7 +258,7 @@ export default function ChatPanel({ context }: ChatPanelProps) {
       setSummaryLoading(false);
       return;
     }
-    const key = `${context.title ?? ''}::${context.language}`;
+    const key = `${context.problemPath ?? context.title ?? ''}::${context.language}`;
     if (requestedKeyRef.current === key) return; // already summarized/in-flight for this problem
     requestedKeyRef.current = key;
 
@@ -281,7 +296,7 @@ export default function ChatPanel({ context }: ChatPanelProps) {
       .finally(() => {
         if (requestedKeyRef.current === key) setSummaryLoading(false);
       });
-  }, [context.title, context.solution, context.language, needsSignIn]);
+  }, [context.problemPath, context.title, context.solution, context.language, needsSignIn]);
 
   const submit = async (text: string) => {
     const trimmed = text.trim();

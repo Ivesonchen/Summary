@@ -493,6 +493,7 @@ export default function App() {
                     canMarkDone={activeProblem != null}
                     isDone={activeProblem != null && study.isDone(activeProblem.path)}
                     chatContext={{
+                      problemPath: activeProblem?.path ?? null,
                       title,
                       language,
                       solution,
