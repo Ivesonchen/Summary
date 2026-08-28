@@ -15,6 +15,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // File extensions we consider "algorithm source" files.
 export const SOURCE_EXT = new Set(['.java', '.py', '.ts', '.js', '.tsx', '.jsx', '.cpp', '.c', '.go']);
 
+// Markdown notes (cheatsheets, roadmaps) surfaced read-only through /api/doc.
+export const DOC_EXT = new Set(['.md']);
+
 // Folders never surfaced in the explorer (disk walk only).
 const IGNORED = new Set([
   'node_modules',
@@ -192,6 +195,11 @@ class FileStore {
     this._treeCache = null;
     this._treeCacheAt = 0;
     this._treeTtlMs = 30000;
+    // Resolving a problem's group costs one blob round trip, and there are
+    // hundreds of them. Keep results across tree rebuilds; groups rarely change.
+    this._groupCache = new Map();
+    this._groupCacheAt = 0;
+    this._groupTtlMs = 10 * 60 * 1000;
   }
 
   async listSourcePaths() {
@@ -200,8 +208,22 @@ class FileStore {
   async getFile() {
     throw new Error('not implemented');
   }
+  async listDocPaths() {
+    throw new Error('not implemented');
+  }
+  async getDoc() {
+    throw new Error('not implemented');
+  }
   rootName() {
     return 'Algorithms';
+  }
+
+  /** Markdown notes in the repo, sorted with the roadmap-style docs first. */
+  async getDocs() {
+    const paths = await this.listDocPaths();
+    return paths
+      .map((p) => ({ path: p, name: path.basename(p, '.md'), folder: path.dirname(p) === '.' ? '' : path.dirname(p) }))
+      .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   }
 
   /** Invalidate the cached tree (call after any write). */
@@ -236,6 +258,7 @@ class FileStore {
     await this.writeFile(solutionPath, EXT_STARTERS[ext]);
     const meta = Number.isFinite(Number(group)) ? { group: Number(group) } : {};
     await this.writeFile(`${problemPath}/meta.json`, JSON.stringify(meta, null, 2) + '\n');
+    this._groupCache.delete(problemPath);
     this.invalidateTree();
     return { problemPath, solutionPath };
   }
@@ -320,19 +343,29 @@ class FileStore {
     return { solutionPath, variant, ext };
   }
 
-  /** Read the numeric `group` for each problem folder path (batched). */
+  /**
+   * Read the numeric `group` for each problem folder path. Only paths missing
+   * from the cache are fetched, and those fan out wide because each one is an
+   * independent round trip rather than CPU work.
+   */
   async getGroupsForProblems(problemPaths) {
-    const groups = new Map();
-    const batchSize = 25;
-    for (let i = 0; i < problemPaths.length; i += batchSize) {
-      const batch = problemPaths.slice(i, i + batchSize);
+    if (Date.now() - this._groupCacheAt > this._groupTtlMs) {
+      this._groupCache.clear();
+      this._groupCacheAt = Date.now();
+    }
+
+    const missing = problemPaths.filter((p) => !this._groupCache.has(p));
+    const batchSize = 64;
+    for (let i = 0; i < missing.length; i += batchSize) {
+      const batch = missing.slice(i, i + batchSize);
       const metas = await Promise.all(batch.map((p) => this.getMeta(p).catch(() => ({}))));
       batch.forEach((p, idx) => {
         const g = metas[idx] ? metas[idx].group : undefined;
-        groups.set(p, typeof g === 'number' ? g : null);
+        this._groupCache.set(p, typeof g === 'number' ? g : null);
       });
     }
-    return groups;
+
+    return new Map(problemPaths.map((p) => [p, this._groupCache.get(p) ?? null]));
   }
 
   async getTree() {
@@ -472,6 +505,41 @@ class DiskFileStore extends FileStore {
     return fs.readFileSync(this._resolveInside(relPath));
   }
 
+  async listDocPaths() {
+    const out = [];
+    const walk = (absDir, relDir) => {
+      let entries;
+      try {
+        entries = fs.readdirSync(absDir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.name.startsWith('.')) continue;
+        if (IGNORED.has(entry.name)) continue;
+        const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(path.join(absDir, entry.name), rel);
+        else if (entry.isFile() && DOC_EXT.has(path.extname(entry.name).toLowerCase())) out.push(rel);
+      }
+    };
+    walk(this.root, '');
+    return out;
+  }
+
+  async getDoc(relPath) {
+    const ext = path.extname(relPath).toLowerCase();
+    if (!DOC_EXT.has(ext)) throw new FileError('Not a markdown document', 400);
+    const absPath = this._resolveInside(relPath);
+    let stat;
+    try {
+      stat = fs.statSync(absPath);
+    } catch {
+      throw new FileError('Not found', 404);
+    }
+    if (!stat.isFile()) throw new FileError('Not a file', 400);
+    return { path: relPath, content: fs.readFileSync(absPath, 'utf8') };
+  }
+
   async getFile(relPath) {
     // Resolve and ensure the result stays inside root (path-traversal guard).
     const absPath = path.resolve(this.root, relPath);
@@ -566,6 +634,29 @@ class BlobFileStore extends FileStore {
   /** Read raw bytes of a blob (for sync). */
   async readRawBytes(relPath) {
     return this.container.getBlobClient(relPath).downloadToBuffer();
+  }
+
+  async listDocPaths() {
+    const out = [];
+    for await (const blob of this.container.listBlobsFlat()) {
+      const name = blob.name;
+      if (!DOC_EXT.has(path.extname(name).toLowerCase())) continue;
+      if (IGNORED.has(name.split('/')[0])) continue;
+      out.push(name);
+    }
+    return out;
+  }
+
+  async getDoc(relPath) {
+    const ext = path.extname(relPath).toLowerCase();
+    if (!DOC_EXT.has(ext)) throw new FileError('Not a markdown document', 400);
+    try {
+      const buffer = await this.container.getBlobClient(relPath).downloadToBuffer();
+      return { path: relPath, content: buffer.toString('utf8') };
+    } catch (err) {
+      if (err.statusCode === 404) throw new FileError('Not found', 404);
+      throw new FileError('Failed to read document', 500);
+    }
   }
 
   async getFile(relPath) {

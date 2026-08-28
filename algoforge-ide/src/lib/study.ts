@@ -124,6 +124,14 @@ export function isDue(entry: StudyEntry, now: number = Date.now()): boolean {
   return retention(entry, now) <= REQUEST_RETENTION;
 }
 
+/**
+ * Timestamp at which the entry next becomes due. Derived from the same
+ * stability `retention()` uses, so it always agrees with `isDue()`.
+ */
+export function dueAt(entry: StudyEntry): number {
+  return entry.lastReviewedAt + intervalFromStability(stabilityOf(entry)) * DAY_MS;
+}
+
 /** Sort a copy of entries by most-due first (lowest retrievability at the top). */
 export function sortByDue(entries: StudyEntry[], now: number = Date.now()): StudyEntry[] {
   return [...entries].sort((a, b) => retention(a, now) - retention(b, now));
@@ -165,7 +173,15 @@ export function useStudy() {
       if (Array.isArray(remote) && remote.length > 0) {
         save(remote);
         setEntries(remote);
+        return;
       }
+      // Server has nothing yet (fresh deployment, or a different backing store
+      // than the one this device last synced with). Push the local copy up so
+      // progress isn't stranded in one browser.
+      setEntries((local) => {
+        if (local.length > 0) void saveStudy(local);
+        return local;
+      });
     })();
     return () => {
       cancelled = true;

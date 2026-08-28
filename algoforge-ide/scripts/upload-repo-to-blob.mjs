@@ -23,6 +23,8 @@ const REPO_ROOT = process.env.LOCAL_REPO_ROOT || path.resolve(__dirname, '..', '
 const CONTAINER = process.env.AZURE_STORAGE_CONTAINER || 'algorithms';
 
 const SOURCE_EXT = new Set(['.java', '.py', '.ts', '.js', '.tsx', '.jsx', '.cpp', '.c', '.go']);
+// Markdown notes (roadmap, cheatsheets) served read-only by /api/docs.
+const DOC_EXT = new Set(['.md']);
 const IGNORED = new Set(['node_modules', '.git', 'venv', '.venv', 'dist', '__pycache__', 'algoforge-ide']);
 
 const CONTENT_TYPES = {
@@ -36,13 +38,15 @@ const CONTENT_TYPES = {
   '.c': 'text/x-c',
   '.go': 'text/plain',
   '.json': 'application/json',
+  '.md': 'text/markdown',
 };
 
 // Extra non-source files to include (e.g. per-problem metadata).
 const EXTRA_FILES = new Set(['meta.json']);
 
 function isIncluded(name) {
-  return SOURCE_EXT.has(path.extname(name).toLowerCase()) || EXTRA_FILES.has(name);
+  const ext = path.extname(name).toLowerCase();
+  return SOURCE_EXT.has(ext) || DOC_EXT.has(ext) || EXTRA_FILES.has(name);
 }
 
 function collect(absDir, relDir, out) {
@@ -75,7 +79,7 @@ function getServiceClient() {
 async function main() {
   const files = [];
   collect(REPO_ROOT, '', files);
-  console.log(`Found ${files.length} source files under ${REPO_ROOT}`);
+  console.log(`Found ${files.length} files under ${REPO_ROOT}`);
 
   const container = getServiceClient().getContainerClient(CONTAINER);
   await container.createIfNotExists();

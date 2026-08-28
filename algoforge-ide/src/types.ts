@@ -55,6 +55,18 @@ export interface ProblemResponse {
   meta: { group?: number };
 }
 
+/** A markdown note in the repo (cheatsheet, roadmap, …). */
+export interface DocSummary {
+  path: string;
+  name: string;
+  folder: string;
+}
+
+export interface DocResponse {
+  path: string;
+  content: string;
+}
+
 export interface GitHubConfig {
   repo: string;
   branch: string;

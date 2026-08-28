@@ -17,6 +17,8 @@ on:
       # Algorithm content lives outside algoforge-ide/; re-sync Blob when it changes.
       - '**/solution.*'
       - '**/meta.json'
+      # Markdown notes (roadmap, cheatsheets) are served by /api/docs.
+      - '**/*.md'
   workflow_dispatch:
 
 concurrency:

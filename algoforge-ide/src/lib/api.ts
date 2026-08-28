@@ -1,5 +1,7 @@
 import type {
   ChatMessage,
+  DocResponse,
+  DocSummary,
   FileResponse,
   GitHubConfig,
   Language,
@@ -23,6 +25,24 @@ export async function fetchTree(): Promise<TreeResponse> {
 export async function fetchProblem(path: string): Promise<ProblemResponse> {
   const res = await fetch(`${API_BASE}/api/problem?path=${encodeURIComponent(path)}`);
   if (!res.ok) throw new Error(`Failed to load problem (${res.status})`);
+  return res.json();
+}
+
+/** List the markdown notes in the repo (roadmaps, cheatsheets). */
+export async function fetchDocs(): Promise<DocSummary[]> {
+  const res = await fetch(`${API_BASE}/api/docs`);
+  if (!res.ok) throw new Error(`Failed to load documents (${res.status})`);
+  const data = await res.json();
+  return data.docs ?? [];
+}
+
+/** Fetch the raw markdown of one note. */
+export async function fetchDoc(path: string): Promise<DocResponse> {
+  const res = await fetch(`${API_BASE}/api/doc?path=${encodeURIComponent(path)}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Failed to load document (${res.status})`);
+  }
   return res.json();
 }
 

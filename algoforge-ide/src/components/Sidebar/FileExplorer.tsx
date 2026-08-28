@@ -28,6 +28,7 @@ interface FileExplorerProps {
   onSelectProblemFile: (problem: ProblemNode, lang: ProblemLanguage) => void;
   onCreate: () => void;
   onSync: () => void;
+  onOpenRoadmap: () => void;
   loading: boolean;
   error: string | null;
   open?: boolean;
@@ -36,6 +37,7 @@ interface FileExplorerProps {
   onOpenStudy: (path: string) => void;
   onReviewNext: () => void;
   onRemoveStudy: (path: string) => void;
+  onOpenStudyDashboard: () => void;
 }
 
 // Icon per known top-level section; falls back to a folder icon.
@@ -64,6 +66,16 @@ const DIFFICULTY_COLOR: Record<number, string> = {
   4: 'text-error',
 };
 
+/**
+ * Callback ref for the active row. Attached only while a row is selected, so
+ * React invokes it exactly when that row lands in the DOM — which may be several
+ * renders after the selection changed, once the ancestor folders have expanded.
+ * Defined at module scope so its identity is stable and it fires once per reveal.
+ */
+function revealRow(el: HTMLDivElement | null) {
+  el?.scrollIntoView({ block: 'center', inline: 'nearest' });
+}
+
 function ProblemRow({
   node,
   depth,
@@ -81,6 +93,12 @@ function ProblemRow({
   const selfSelected = node.path === selectedPath;
   const childSelected = node.languages.some((l) => l.path === selectedPath);
   const selected = selfSelected || (childSelected && !open);
+
+  // Reveal the solution list when one of its files is opened from elsewhere
+  // (roadmap link, study set), so the active file is visible in the tree.
+  useEffect(() => {
+    if (childSelected) setOpen(true);
+  }, [childSelected]);
   // A friendly label for a solution file (e.g. "Java", "Python · v2").
   const fileLabel = (l: ProblemLanguage) => {
     const base = EXT_LABEL[l.ext] ?? l.ext.toUpperCase();
@@ -89,6 +107,7 @@ function ProblemRow({
   return (
     <div>
       <div
+        ref={selfSelected ? revealRow : null}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
         className={`flex items-center gap-xs py-1 pr-sm cursor-pointer rounded font-code-sm text-code-sm ${
           selected
@@ -126,6 +145,7 @@ function ProblemRow({
             return (
               <div
                 key={l.path}
+                ref={fileSelected ? revealRow : null}
                 onClick={() => onSelectProblemFile?.(node, l)}
                 style={{ paddingLeft: `${depth * 12 + 34}px` }}
                 className={`flex items-center gap-xs py-1 pr-sm cursor-pointer rounded font-code-sm text-code-sm ${
@@ -161,6 +181,7 @@ function FileRow({
   const selected = node.path === selectedPath;
   return (
     <div
+      ref={selected ? revealRow : null}
       onClick={() => onSelect(node)}
       style={{ paddingLeft: `${depth * 12 + 8}px` }}
       className={`flex items-center gap-xs py-1 pr-sm cursor-pointer rounded font-code-sm text-code-sm truncate ${
@@ -199,6 +220,13 @@ function FolderRow({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(!!defaultOpen);
+
+  // Expand when the active file lives somewhere beneath this folder.
+  const containsSelected = !!selectedPath && selectedPath.startsWith(`${node.path}/`);
+  useEffect(() => {
+    if (containsSelected) setOpen(true);
+  }, [containsSelected]);
+
   return (
     <div>
       <div
@@ -285,6 +313,14 @@ function SectionGroup({
 }) {
   const [open, setOpen] = useState(!!defaultOpen);
   const icon = SECTION_ICON[section.name] ?? 'folder';
+
+  // Section children are prefixed with the section name, so this reveals the
+  // whole ancestor chain down to the active file.
+  const containsSelected = !!selectedPath && selectedPath.startsWith(`${section.name}/`);
+  useEffect(() => {
+    if (containsSelected) setOpen(true);
+  }, [containsSelected]);
+
   return (
     <div className="pt-2">
       <div
@@ -316,6 +352,7 @@ export default function FileExplorer({
   onSelectProblemFile,
   onCreate,
   onSync,
+  onOpenRoadmap,
   loading,
   error,
   open = false,
@@ -324,6 +361,7 @@ export default function FileExplorer({
   onOpenStudy,
   onReviewNext,
   onRemoveStudy,
+  onOpenStudyDashboard,
 }: FileExplorerProps) {
   // On mobile, selecting an item should also dismiss the drawer.
   const selectAndClose = (file: FileNode) => {
@@ -379,6 +417,7 @@ export default function FileExplorer({
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
   };
+
   return (
     <>
       {/* Mobile backdrop */}
@@ -414,11 +453,26 @@ export default function FileExplorer({
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar p-sm">
+          <button
+            onClick={() => {
+              onOpenRoadmap();
+              onClose?.();
+            }}
+            title="Browse the practice roadmap and jump straight to a problem"
+            className="w-full mb-sm bg-primary/10 border border-primary/30 text-primary px-md py-2 rounded font-code-sm text-code-sm hover:bg-primary/20 transition-colors flex items-center justify-center gap-xs"
+          >
+            <Icon name="map" size={18} />
+            Roadmap
+          </button>
           <StudySection
             entries={studyEntries}
             onOpen={onOpenStudy}
             onReviewNext={onReviewNext}
             onRemove={onRemoveStudy}
+            onOpenDashboard={() => {
+              onOpenStudyDashboard();
+              onClose?.();
+            }}
             selectedPath={selectedPath}
           />
           {loading && (
