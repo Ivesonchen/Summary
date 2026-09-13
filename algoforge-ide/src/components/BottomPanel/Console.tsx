@@ -4,6 +4,8 @@ import type { RunResult, TestOutcome } from '../../types';
 
 type Tab = 'console' | 'tests' | 'output';
 
+const COLLAPSED_KEY = 'consoleCollapsed';
+
 interface BottomPanelProps {
   stdin: string;
   onStdinChange: (v: string) => void;
@@ -41,12 +43,26 @@ export default function BottomPanel({
   running,
 }: BottomPanelProps) {
   const [tab, setTab] = useState<Tab>('console');
+  // Collapsed to just the tab row, giving the editors the full height. The
+  // choice is remembered, like the editor split.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
+
+  const applyCollapsed = (next: boolean) => {
+    setCollapsed(next);
+    localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+  };
+
+  // Picking a tab while collapsed means you want to see it.
+  const selectTab = (id: Tab) => {
+    setTab(id);
+    applyCollapsed(false);
+  };
 
   const tabBtn = (id: Tab, icon: string, label: string) => (
     <button
-      onClick={() => setTab(id)}
+      onClick={() => selectTab(id)}
       className={`px-2 py-1 rounded font-code-sm text-code-sm flex items-center gap-xs transition-colors ${
-        tab === id
+        tab === id && !collapsed
           ? 'text-secondary-fixed-dim bg-surface-variant/50'
           : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-variant'
       }`}
@@ -57,20 +73,37 @@ export default function BottomPanel({
   );
 
   return (
-    <footer className="h-44 md:h-56 bg-surface-container-high border-t border-outline-variant flex flex-col z-40 shrink-0 safe-bottom safe-left safe-right">
+    <footer
+      className={`bg-surface-container-high border-t border-outline-variant flex flex-col z-40 shrink-0 safe-bottom safe-left safe-right ${
+        collapsed ? 'h-9' : 'h-44 md:h-56'
+      }`}
+    >
       {/* Tab row */}
       <div className="flex items-center gap-md px-md pt-2 border-b border-outline-variant/30 h-9 shrink-0">
         {tabBtn('console', 'terminal', 'Console')}
         {tabBtn('tests', 'fact_check', 'Tests')}
         {tabBtn('output', 'wysiwyg', 'Output')}
-        <div className="ml-auto flex items-center gap-xs text-outline font-code-sm text-code-sm">
-          {running && <Icon name="progress_activity" size={16} className="animate-spin text-primary" />}
+        <div className="ml-auto flex items-center gap-xs text-outline font-code-sm text-code-sm min-w-0">
+          {running && <Icon name="progress_activity" size={16} className="animate-spin text-primary shrink-0" />}
           <span className="truncate max-w-[280px]">{status ?? 'Ready'}</span>
         </div>
+        <button
+          onClick={() => applyCollapsed(!collapsed)}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Show the console panel' : 'Hide the console panel for more editor space'}
+          className="shrink-0 text-outline hover:text-on-surface"
+        >
+          <Icon name={collapsed ? 'expand_less' : 'expand_more'} size={18} />
+        </button>
       </div>
 
-      {/* Stdin input */}
-      <div className="flex items-start gap-sm px-md py-1.5 border-b border-outline-variant/30 shrink-0">
+      {/* Collapsing hides these rather than unmounting them, so the stdin text
+          and scroll position survive a hide/show. */}
+      <div
+        className={`flex items-start gap-sm px-md py-1.5 border-b border-outline-variant/30 shrink-0 ${
+          collapsed ? 'hidden' : ''
+        }`}
+      >
         <label className="font-label-caps text-label-caps uppercase text-outline shrink-0 pt-1">Stdin</label>
         <textarea
           value={stdin}
@@ -82,7 +115,11 @@ export default function BottomPanel({
       </div>
 
       {/* Body */}
-      <div className="flex-1 p-md overflow-y-auto custom-scrollbar font-code-sm text-code-sm">
+      <div
+        className={`flex-1 p-md overflow-y-auto custom-scrollbar font-code-sm text-code-sm ${
+          collapsed ? 'hidden' : ''
+        }`}
+      >
         {tab === 'console' && (
           <div>
             {!practiceResult && <span className="text-outline">Run your code to see program output.</span>}
