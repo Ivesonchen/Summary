@@ -18,6 +18,70 @@ export const SOURCE_EXT = new Set(['.java', '.py', '.ts', '.js', '.tsx', '.jsx',
 // Markdown notes (cheatsheets, roadmaps) surfaced read-only through /api/doc.
 export const DOC_EXT = new Set(['.md']);
 
+// A problem's solution is either plain source (`solution.java`) or a markdown
+// write-up that embeds the code (`solution.md`): problem statement, approach
+// notes and a fenced block under a "## Solution" heading. Markdown solutions
+// are opened and saved whole; the fence only tells us which language the
+// embedded code is, so the playground can start in the same one.
+const MD_EXT = 'md';
+const SOLUTION_EXT = new Set([...[...SOURCE_EXT].map((e) => e.slice(1)), MD_EXT]);
+
+const SOLUTION_HEADING = /^#{1,6}[ \t]*solution\b.*$/im;
+
+// Fenced-block language tags mapped to the extension the editor/sandbox uses.
+const FENCE_EXT = {
+  java: 'java',
+  python: 'py',
+  py: 'py',
+  javascript: 'js',
+  js: 'js',
+  typescript: 'ts',
+  ts: 'ts',
+  cpp: 'cpp',
+  'c++': 'cpp',
+  c: 'c',
+  go: 'go',
+};
+
+/**
+ * Slice the markdown from the "## Solution" heading up to the next heading.
+ * Headings inside a fenced block don't end the section: these write-ups often
+ * keep markdown-looking notes inside the Java comments of the solution itself.
+ */
+function solutionSection(markdown) {
+  const heading = SOLUTION_HEADING.exec(markdown);
+  if (!heading) return null;
+  const start = heading.index + heading[0].length;
+  const rest = markdown.slice(start);
+
+  let offset = 0;
+  let openFence = null;
+  for (const line of rest.split('\n')) {
+    const ticks = /^(`{3,})/.exec(line);
+    if (openFence) {
+      if (ticks && line.trim() === ticks[1] && ticks[1].length >= openFence.length) openFence = null;
+    } else if (ticks) {
+      openFence = ticks[1];
+    } else if (/^#{1,6}[ \t]+\S/.test(line)) {
+      return { start, body: rest.slice(0, offset) };
+    }
+    offset += line.length + 1;
+  }
+  return { start, body: rest };
+}
+
+/**
+ * The extension of the code embedded under a markdown solution's "## Solution"
+ * heading (e.g. 'java'), or null when there is no recognizable fenced block.
+ */
+export function markdownCodeExt(markdown) {
+  const section = solutionSection(markdown);
+  if (!section) return null;
+  const fence = /^(`{3,})([\w+#-]*)[ \t]*\r?\n[\s\S]*?^\1[ \t]*$/m.exec(section.body);
+  if (!fence) return null;
+  return FENCE_EXT[fence[2].toLowerCase()] ?? null;
+}
+
 // Folders never surfaced in the explorer (disk walk only).
 const IGNORED = new Set([
   'node_modules',
@@ -89,7 +153,7 @@ function parseName(fileName) {
  */
 function parseSolutionFile(fileName) {
   const ext = path.extname(fileName).toLowerCase().slice(1);
-  if (!ext) return null;
+  if (!SOLUTION_EXT.has(ext)) return null;
   const base = fileName.slice(0, -(ext.length + 1)); // strip ".<ext>"
   const lower = base.toLowerCase();
   if (lower === 'solution') return { ext, variant: null };
@@ -97,7 +161,18 @@ function parseSolutionFile(fileName) {
   return null;
 }
 
+/**
+ * The /api/file payload. Markdown solutions are returned whole; `codeExt`
+ * tells the client which language the embedded "## Solution" block is, so the
+ * playground can open in the same one.
+ */
+function buildFilePayload(relPath, content, ext) {
+  if (ext !== MD_EXT) return { path: relPath, content, ext };
+  return { path: relPath, content, ext, codeExt: markdownCodeExt(content) };
+}
+
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+
 
 /** Convert a Map of tree nodes into sorted (folders first) arrays. */
 function toNodes(map) {
@@ -153,7 +228,7 @@ function buildTreeFromPaths(paths) {
 
 /**
  * Collapse each "problem folder" (a folder directly containing one or more
- * `solution.<ext>` files) into a single `problem` node carrying the available
+ * solution files) into a single `problem` node carrying the available
  * languages. This makes each algorithm a single explorer entry with a language
  * switcher instead of a folder of loose files.
  */
@@ -280,7 +355,8 @@ class FileStore {
   /**
    * Overwrite an existing solution file with new content (the editable left
    * pane). Only paths that resolve to a `solution.<ext>`/`solution.<variant>.<ext>`
-   * file inside a known section are accepted. Returns { path }.
+   * file inside a known section are accepted. A markdown solution is saved
+   * whole, write-up included. Returns { path }.
    */
   async saveSolution({ path: relPath, content }) {
     const clean = safeParentPath(relPath);
@@ -288,7 +364,6 @@ class FileStore {
     if (!SECTIONS.includes(clean.split('/')[0])) throw new FileError('Path must be within a known section', 400);
     const sol = parseSolutionFile(clean.split('/').pop());
     if (!sol) throw new FileError('Only solution files can be saved here', 400);
-    if (!EXT_STARTERS[sol.ext]) throw new FileError(`Unsupported language: ${sol.ext}`, 400);
     if (typeof content !== 'string') throw new FileError('Missing content', 400);
     await this.writeFile(clean, content);
     this.invalidateTree();
@@ -466,7 +541,7 @@ class DiskFileStore extends FileStore {
           walk(path.join(absDir, entry.name), rel);
         } else if (entry.isFile()) {
           const ext = path.extname(entry.name).toLowerCase();
-          if (SOURCE_EXT.has(ext)) out.push(rel);
+          if (SOURCE_EXT.has(ext) || parseSolutionFile(entry.name)) out.push(rel);
         }
       }
     };
@@ -492,7 +567,7 @@ class DiskFileStore extends FileStore {
           walk(path.join(absDir, entry.name), rel);
         } else if (entry.isFile()) {
           const ext = path.extname(entry.name).toLowerCase();
-          if (SOURCE_EXT.has(ext) || entry.name === 'meta.json') out.push(rel);
+          if (SOURCE_EXT.has(ext) || entry.name === 'meta.json' || parseSolutionFile(entry.name)) out.push(rel);
         }
       }
     };
@@ -519,7 +594,8 @@ class DiskFileStore extends FileStore {
         if (IGNORED.has(entry.name)) continue;
         const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
         if (entry.isDirectory()) walk(path.join(absDir, entry.name), rel);
-        else if (entry.isFile() && DOC_EXT.has(path.extname(entry.name).toLowerCase())) out.push(rel);
+        else if (entry.isFile() && DOC_EXT.has(path.extname(entry.name).toLowerCase()) && !parseSolutionFile(entry.name))
+          out.push(rel);
       }
     };
     walk(this.root, '');
@@ -555,13 +631,15 @@ class DiskFileStore extends FileStore {
     }
     if (!stat.isFile()) throw new FileError('Not a file', 400);
     const ext = path.extname(absPath).toLowerCase();
-    if (!SOURCE_EXT.has(ext)) throw new FileError('Unsupported file type', 400);
+    const sol = parseSolutionFile(path.basename(absPath));
+    if (!SOURCE_EXT.has(ext) && !sol) throw new FileError('Unsupported file type', 400);
+    let content;
     try {
-      const content = fs.readFileSync(absPath, 'utf8');
-      return { path: relPath, content, ext: ext.slice(1) };
+      content = fs.readFileSync(absPath, 'utf8');
     } catch {
       throw new FileError('Failed to read file', 500);
     }
+    return buildFilePayload(relPath, content, ext.slice(1));
   }
 
   async getMeta(folderPath) {
@@ -610,7 +688,7 @@ class BlobFileStore extends FileStore {
     for await (const blob of this.container.listBlobsFlat()) {
       const name = blob.name; // stored as a POSIX relative path
       const ext = path.extname(name).toLowerCase();
-      if (!SOURCE_EXT.has(ext)) continue;
+      if (!SOURCE_EXT.has(ext) && !parseSolutionFile(path.basename(name))) continue;
       const top = name.split('/')[0];
       if (IGNORED.has(top)) continue;
       out.push(name);
@@ -626,7 +704,8 @@ class BlobFileStore extends FileStore {
       const top = name.split('/')[0];
       if (IGNORED.has(top)) continue;
       const ext = path.extname(name).toLowerCase();
-      if (SOURCE_EXT.has(ext) || path.basename(name) === 'meta.json') out.push(name);
+      const base = path.basename(name);
+      if (SOURCE_EXT.has(ext) || base === 'meta.json' || parseSolutionFile(base)) out.push(name);
     }
     return out;
   }
@@ -641,6 +720,7 @@ class BlobFileStore extends FileStore {
     for await (const blob of this.container.listBlobsFlat()) {
       const name = blob.name;
       if (!DOC_EXT.has(path.extname(name).toLowerCase())) continue;
+      if (parseSolutionFile(path.basename(name))) continue;
       if (IGNORED.has(name.split('/')[0])) continue;
       out.push(name);
     }
@@ -661,11 +741,12 @@ class BlobFileStore extends FileStore {
 
   async getFile(relPath) {
     const ext = path.extname(relPath).toLowerCase();
-    if (!SOURCE_EXT.has(ext)) throw new FileError('Unsupported file type', 400);
+    const sol = parseSolutionFile(path.basename(relPath));
+    if (!SOURCE_EXT.has(ext) && !sol) throw new FileError('Unsupported file type', 400);
     const client = this.container.getBlobClient(relPath);
     try {
       const buffer = await client.downloadToBuffer();
-      return { path: relPath, content: buffer.toString('utf8'), ext: ext.slice(1) };
+      return buildFilePayload(relPath, buffer.toString('utf8'), ext.slice(1));
     } catch (err) {
       if (err.statusCode === 404) throw new FileError('Not found', 404);
       throw new FileError('Failed to read file', 500);
@@ -692,7 +773,7 @@ class BlobFileStore extends FileStore {
 
   async writeFile(relPath, content) {
     const ext = path.extname(relPath).toLowerCase();
-    const contentType = ext === '.json' ? 'application/json' : 'text/plain';
+    const contentType = ext === '.json' ? 'application/json' : ext === '.md' ? 'text/markdown' : 'text/plain';
     const client = this.container.getBlockBlobClient(relPath);
     const data = Buffer.from(content, 'utf8');
     await client.uploadData(data, { blobHTTPHeaders: { blobContentType: contentType } });

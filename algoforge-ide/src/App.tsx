@@ -157,14 +157,16 @@ export default function App() {
       .finally(() => setTreeLoading(false));
   }, [refreshTree]);
 
-  // Load a single solution.<ext> file into the LEFT (solution) pane and reset run state.
-  const loadSolution = useCallback(async (filePath: string, ext: string) => {
+  // Load one solution file into the LEFT (solution) pane and reset run state.
+  // A `solution.md` write-up is shown whole (statement, notes and code); the
+  // returned `codeExt` is the language of its embedded code block, which the
+  // caller uses to pick the playground language. Returns the ext to practise in.
+  const loadSolution = useCallback(async (filePath: string, ext: string): Promise<string> => {
     setFileLoading(true);
     setPracticeResult(null);
     setTestOutcome(null);
     setStatus(null);
-    const lang = extToLanguage(ext);
-    setLanguage(lang);
+    setLanguage(extToLanguage(ext));
     setMonacoLang(extToMonaco(ext));
     setSolutionName(filePath.split('/').pop() ?? null);
     setActiveSolutionPath(filePath);
@@ -173,10 +175,16 @@ export default function App() {
       const res = await fetchFile(filePath);
       setSolution(res.content);
       setSolutionOriginal(res.content);
+      if (res.ext && res.ext !== ext) {
+        setLanguage(extToLanguage(res.ext));
+        setMonacoLang(extToMonaco(res.ext));
+      }
+      return res.codeExt ?? res.ext ?? ext;
     } catch (e) {
       const msg = `// Failed to load file: ${(e as Error).message}`;
       setSolution(msg);
       setSolutionOriginal(msg);
+      return ext;
     } finally {
       setFileLoading(false);
     }
@@ -201,8 +209,7 @@ export default function App() {
       const preferred =
         problem.languages.find((l) => l.ext === 'java') ?? problem.languages[0];
       if (preferred) {
-        await loadSolution(preferred.path, preferred.ext);
-        applyPracticeLanguage(preferred.ext);
+        applyPracticeLanguage(await loadSolution(preferred.path, preferred.ext));
       }
       fetchProblem(problem.path)
         .then((p) => setGroup(p.meta?.group ?? null))
@@ -219,8 +226,7 @@ export default function App() {
       setTitle(problem.name);
       setActiveProblem(problem);
       setGroup(problem.group ?? null);
-      await loadSolution(lang.path, lang.ext);
-      applyPracticeLanguage(lang.ext);
+      applyPracticeLanguage(await loadSolution(lang.path, lang.ext));
       fetchProblem(problem.path)
         .then((p) => setGroup(p.meta?.group ?? null))
         .catch(() => {});
@@ -363,8 +369,7 @@ export default function App() {
       setTitle(file.display);
       setActiveProblem(null);
       setGroup(null);
-      await loadSolution(file.path, file.ext);
-      applyPracticeLanguage(file.ext);
+      applyPracticeLanguage(await loadSolution(file.path, file.ext));
     },
     [loadSolution, applyPracticeLanguage]
   );

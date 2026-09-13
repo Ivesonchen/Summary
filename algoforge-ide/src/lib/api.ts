@@ -309,6 +309,8 @@ export function extToMonaco(ext: string): string {
       return 'cpp';
     case 'go':
       return 'go';
+    case 'md':
+      return 'markdown';
     default:
       return 'plaintext';
   }

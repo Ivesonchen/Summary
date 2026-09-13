@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { useCallback, useEffect, useState } from 'react';
 import Icon from './Icon';
+import Markdown from './Markdown';
 import { fetchDoc, fetchDocs } from '../lib/api';
 import type { DocSummary } from '../types';
 
@@ -128,79 +127,6 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
     [docPath, onOpenProblem, onClose]
   );
 
-  const components = useMemo(
-    () => ({
-      h1: ({ children }: { children?: React.ReactNode }) => (
-        <h1 className="font-headline-md text-headline-md font-semibold text-primary mt-lg mb-sm first:mt-0">
-          {children}
-        </h1>
-      ),
-      h2: ({ children }: { children?: React.ReactNode }) => (
-        <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface mt-lg mb-sm pb-1 border-b border-outline-variant/60">
-          {children}
-        </h2>
-      ),
-      h3: ({ children }: { children?: React.ReactNode }) => (
-        <h3 className="font-body-sm text-body-sm font-bold text-tertiary mt-md mb-xs uppercase tracking-wide">
-          {children}
-        </h3>
-      ),
-      p: ({ children }: { children?: React.ReactNode }) => (
-        <p className="text-body-sm text-on-surface-variant leading-relaxed my-sm">{children}</p>
-      ),
-      ul: ({ children }: { children?: React.ReactNode }) => (
-        <ul className="list-disc pl-6 space-y-1 my-sm text-body-sm text-on-surface-variant">{children}</ul>
-      ),
-      ol: ({ children }: { children?: React.ReactNode }) => (
-        <ol className="list-decimal pl-6 space-y-1 my-sm text-body-sm text-on-surface-variant">{children}</ol>
-      ),
-      li: ({ children }: { children?: React.ReactNode }) => (
-        <li className="marker:text-outline leading-relaxed">{children}</li>
-      ),
-      blockquote: ({ children }: { children?: React.ReactNode }) => (
-        <blockquote className="border-l-2 border-primary/50 bg-surface-container-high/40 pl-md py-xs my-sm text-on-surface-variant">
-          {children}
-        </blockquote>
-      ),
-      hr: () => <hr className="my-lg border-outline-variant/50" />,
-      strong: ({ children }: { children?: React.ReactNode }) => (
-        <strong className="font-bold text-on-surface">{children}</strong>
-      ),
-      table: ({ children }: { children?: React.ReactNode }) => (
-        <div className="overflow-x-auto custom-scrollbar my-md">
-          <table className="border-collapse w-full text-code-sm font-code-sm">{children}</table>
-        </div>
-      ),
-      th: ({ children }: { children?: React.ReactNode }) => (
-        <th className="border border-outline-variant/60 bg-surface-container-high px-2 py-1 text-left font-bold text-on-surface">
-          {children}
-        </th>
-      ),
-      td: ({ children }: { children?: React.ReactNode }) => (
-        <td className="border border-outline-variant/60 px-2 py-1 align-top text-on-surface-variant">{children}</td>
-      ),
-      code: ({ children }: { children?: React.ReactNode }) => (
-        <code className="px-1 py-0.5 rounded bg-surface-container-high border border-outline-variant/40 font-code-sm text-code-sm text-tertiary-fixed">
-          {children}
-        </code>
-      ),
-      a: ({ children, href }: { children?: React.ReactNode; href?: string }) => (
-        <a
-          href={href}
-          onClick={(e) => {
-            e.preventDefault();
-            void handleLink(href);
-          }}
-          title={href}
-          className="text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary hover:bg-primary/10 rounded px-0.5 cursor-pointer"
-        >
-          {children}
-        </a>
-      ),
-    }),
-    [handleLink]
-  );
-
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-2" onClick={onClose}>
       <div
@@ -244,11 +170,7 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
             </div>
           )}
           {error && !loading && <div className="text-error font-code-sm text-code-sm">{error}</div>}
-          {!loading && !error && (
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-              {content}
-            </ReactMarkdown>
-          )}
+          {!loading && !error && <Markdown onLinkClick={(href) => void handleLink(href)}>{content}</Markdown>}
         </div>
 
         <div className="px-md py-1.5 border-t border-outline-variant font-code-sm text-code-sm text-outline shrink-0">

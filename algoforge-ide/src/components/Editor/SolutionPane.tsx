@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import Icon from '../Icon';
+import Markdown from '../Markdown';
 import ChatPanel from './ChatPanel';
 import type { ChatContext } from './ChatPanel';
 
@@ -45,6 +46,13 @@ export default function SolutionPane({
 }: SolutionPaneProps) {
   const [tab, setTab] = useState<'solution' | 'chat'>('solution');
   const [rateOpen, setRateOpen] = useState(false);
+  // A `solution.md` write-up opens rendered; the toggle switches to the editor.
+  const isMarkdown = monacoLang === 'markdown';
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    setEditing(false);
+  }, [fileName]);
+  const preview = isMarkdown && !editing;
   return (
     <section className="flex-1 min-w-0 min-h-[60vh] md:min-h-0 bg-surface-container-low flex flex-col overflow-hidden">
       <div className="h-9 px-md flex items-center gap-sm bg-surface-container border-b border-outline-variant shrink-0">
@@ -77,6 +85,20 @@ export default function SolutionPane({
           <>
             {fileName && <span className="ml-auto font-code-sm text-code-sm text-outline truncate">{fileName}</span>}
             <div className={`flex items-center gap-sm ${fileName ? '' : 'ml-auto'}`}>
+              {isMarkdown && (
+                <button
+                  onClick={() => setEditing((e) => !e)}
+                  title={preview ? 'Edit the markdown source' : 'Back to the rendered preview'}
+                  className={`flex items-center gap-xs px-sm py-0.5 rounded font-body-sm text-body-sm border transition-colors ${
+                    preview
+                      ? 'border-outline-variant text-on-surface-variant hover:text-primary'
+                      : 'border-primary/60 text-primary'
+                  }`}
+                >
+                  <Icon name={preview ? 'edit' : 'visibility'} size={14} />
+                  {preview ? 'Edit' : 'Preview'}
+                </button>
+              )}
               <button
                 onClick={() => navigator.clipboard?.writeText(content)}
                 title="Copy code"
@@ -176,7 +198,16 @@ export default function SolutionPane({
       <div className={`flex-1 min-h-0 relative ${tab === 'solution' ? '' : 'hidden'}`}>
         {loading ? (
           <div className="p-md text-outline font-code-sm text-code-sm">Loading…</div>
-        ) : content || fileName ? (
+        ) : !content && !fileName ? (
+          <div className="h-full flex flex-col items-center justify-center text-outline gap-sm">
+            <Icon name="code_blocks" size={40} />
+            <span className="font-code-sm text-code-sm">Select a file from the explorer</span>
+          </div>
+        ) : preview ? (
+          <div className="h-full overflow-y-auto custom-scrollbar px-lg py-md">
+            <Markdown>{content}</Markdown>
+          </div>
+        ) : (
           <Editor
             height="100%"
             theme="vs-dark"
@@ -195,13 +226,9 @@ export default function SolutionPane({
               scrollBeyondLastLine: false,
               automaticLayout: true,
               tabSize: 4,
+              wordWrap: monacoLang === 'markdown' ? 'on' : 'off',
             }}
           />
-        ) : (
-          <div className="h-full flex flex-col items-center justify-center text-outline gap-sm">
-            <Icon name="code_blocks" size={40} />
-            <span className="font-code-sm text-code-sm">Select a file from the explorer</span>
-          </div>
         )}
       </div>
     </section>

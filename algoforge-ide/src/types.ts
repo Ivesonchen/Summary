@@ -14,7 +14,10 @@ export interface FolderNode {
   children: TreeNode[];
 }
 
-/** One solution file of a problem (`solution.<ext>` or `solution.<variant>.<ext>`). */
+/**
+ * One solution of a problem: a `solution.<ext>` source file, a named variant
+ * `solution.<variant>.<ext>`, or a `solution.md` write-up that embeds the code.
+ */
 export interface ProblemLanguage {
   ext: string;
   path: string;
@@ -48,6 +51,11 @@ export interface FileResponse {
   path: string;
   content: string;
   ext: string;
+  /**
+   * For a markdown solution (`solution.md`), the extension of the code in its
+   * "## Solution" block - the playground opens in that language.
+   */
+  codeExt?: string | null;
 }
 
 export interface ProblemResponse {

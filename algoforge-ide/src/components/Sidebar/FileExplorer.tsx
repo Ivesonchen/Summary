@@ -17,6 +17,7 @@ const EXT_LABEL: Record<string, string> = {
   cpp: 'C++',
   c: 'C',
   go: 'Go',
+  md: 'Write-up',
 };
 
 interface FileExplorerProps {
@@ -57,6 +58,7 @@ const EXT_COLOR: Record<string, string> = {
   cpp: 'text-primary',
   c: 'text-outline',
   go: 'text-secondary-fixed-dim',
+  md: 'text-tertiary',
 };
 
 const DIFFICULTY_COLOR: Record<number, string> = {
