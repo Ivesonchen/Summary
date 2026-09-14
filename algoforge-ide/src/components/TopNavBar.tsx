@@ -22,14 +22,12 @@ export default function TopNavBar({
           <Icon name="menu" size={22} />
         </button>
         <span className="font-headline-md text-headline-md font-semibold text-primary tracking-tight shrink-0">
-          Algo Playground
+          Playground
         </span>
         <nav className="hidden md:flex gap-md items-center">
           <div className="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
-            <span>Algorithms</span>
-            <Icon name="chevron_right" size={16} />
             <span className="text-primary font-bold truncate max-w-[240px]">
-              {fileName ?? 'Select a problem'}
+              {fileName ?? 'Select a file'}
             </span>
             {group != null && (
               <span

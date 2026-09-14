@@ -290,7 +290,7 @@ class FileStore {
     throw new Error('not implemented');
   }
   rootName() {
-    return 'Algorithms';
+    return 'Playground';
   }
 
   /** Markdown notes in the repo, sorted with the roadmap-style docs first. */
@@ -811,7 +811,7 @@ export async function createFileStore() {
   const source = (process.env.FILE_SOURCE || 'disk').toLowerCase();
   if (source === 'blob') {
     const containerClient = await createBlobContainerClient();
-    const rootName = process.env.FILE_ROOT_NAME || 'Algorithms';
+    const rootName = process.env.FILE_ROOT_NAME || 'Playground';
     return new BlobFileStore(containerClient, rootName);
   }
   // Disk: default to the repo checkout (two levels up from server/), overridable.

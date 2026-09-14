@@ -446,7 +446,7 @@ export default function FileExplorer({
       >
         <div className="p-md border-b border-outline-variant">
           <div className="flex justify-between items-center mb-sm">
-            <span className="font-headline-sm text-headline-sm text-on-surface truncate">{rootName || 'ALGORITHMS'}</span>
+            <span className="font-headline-sm text-headline-sm text-on-surface truncate">{rootName || 'PLAYGROUND'}</span>
             <button
               onClick={onClose}
               aria-label="Close file explorer"
