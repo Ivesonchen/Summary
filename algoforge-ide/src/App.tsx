@@ -6,7 +6,8 @@ import PracticePane from './components/Editor/PracticePane';
 import BottomPanel from './components/BottomPanel/Console';
 import CreateDialog from './components/CreateDialog';
 import GitHubDialog from './components/GitHubDialog';
-import RoadmapDialog from './components/RoadmapDialog';
+import CheatsheetDialog from './components/CheatsheetDialog';
+import RoadmapPage from './components/RoadmapPage';
 import StudyDashboard from './components/StudyDashboard';
 import { extToLanguage, extToMonaco, fetchFile, fetchProblem, fetchTree, runCode, saveSolution, savePlaygroundSolution } from './lib/api';
 import { compareRuns } from './lib/compare';
@@ -96,6 +97,7 @@ export default function App() {
   const [createOpen, setCreateOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
+  const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   // When true the review schedule replaces both editor panes.
   const [studyPageOpen, setStudyPageOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false); // mobile sidebar drawer
@@ -251,11 +253,13 @@ export default function App() {
   );
 
   // Open a repo path coming from a roadmap link. The link may point at a
-  // specific solution file or at the problem folder itself. Returns false when
-  // the path doesn't correspond to a problem in the tree.
+  // specific solution file or at the problem folder itself. Links written
+  // before the write-up migration still say `solution.java`, so a missing file
+  // falls back to the problem's default solution. Returns false when the path
+  // doesn't correspond to a problem in the tree.
   const handleOpenFromDoc = useCallback(
     async (repoPath: string) => {
-      const isFile = /\.(java|py|js|ts|tsx|jsx|cpp|c|go)$/i.test(repoPath);
+      const isFile = /\.(java|py|js|ts|tsx|jsx|cpp|c|go|md)$/i.test(repoPath);
       const problemPath = isFile ? repoPath.slice(0, repoPath.lastIndexOf('/')) : repoPath;
       const found = findProblem(sections, problemPath);
       if (!found) return false;
@@ -263,6 +267,8 @@ export default function App() {
       const lang = isFile ? found.languages.find((l) => l.path === repoPath) : undefined;
       if (lang) await handleSelectProblemFile(found, lang);
       else await handleSelectProblem(found);
+      setRoadmapOpen(false);
+      setCheatsheetOpen(false);
       setStudyPageOpen(false);
       setNavOpen(false);
       return true;
@@ -447,7 +453,13 @@ export default function App() {
           onSelectProblemFile={handleSelectProblemFile}
           onCreate={() => setCreateOpen(true)}
           onSync={() => setGithubOpen(true)}
-          onOpenRoadmap={() => setRoadmapOpen(true)}
+          onOpenRoadmap={() => {
+            setStudyPageOpen(false);
+            setRoadmapOpen(true);
+          }}
+          roadmapOpen={roadmapOpen}
+          onOpenCheatsheet={() => setCheatsheetOpen(true)}
+          cheatsheetOpen={cheatsheetOpen}
           loading={treeLoading}
           error={treeError}
           open={navOpen}
@@ -459,7 +471,9 @@ export default function App() {
           onOpenStudyDashboard={() => setStudyPageOpen(true)}
         />
         <div className="flex-1 flex flex-col min-w-0">
-          {studyPageOpen ? (
+          {roadmapOpen ? (
+            <RoadmapPage onOpenProblem={handleOpenFromDoc} onClose={() => setRoadmapOpen(false)} />
+          ) : studyPageOpen ? (
             <StudyDashboard
               entries={study.entries}
               onOpen={handleOpenStudy}
@@ -555,8 +569,8 @@ export default function App() {
         />
       )}
       {githubOpen && <GitHubDialog onClose={() => setGithubOpen(false)} />}
-      {roadmapOpen && (
-        <RoadmapDialog onClose={() => setRoadmapOpen(false)} onOpenProblem={handleOpenFromDoc} />
+      {cheatsheetOpen && (
+        <CheatsheetDialog onClose={() => setCheatsheetOpen(false)} onOpenProblem={handleOpenFromDoc} />
       )}
     </div>
   );

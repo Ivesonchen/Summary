@@ -30,6 +30,11 @@ interface FileExplorerProps {
   onCreate: () => void;
   onSync: () => void;
   onOpenRoadmap: () => void;
+  /** True while the roadmap page is showing, so its row reads as selected. */
+  roadmapOpen?: boolean;
+  onOpenCheatsheet: () => void;
+  /** True while the cheat sheet dialog is showing, so its row reads as selected. */
+  cheatsheetOpen?: boolean;
   loading: boolean;
   error: string | null;
   open?: boolean;
@@ -355,6 +360,9 @@ export default function FileExplorer({
   onCreate,
   onSync,
   onOpenRoadmap,
+  roadmapOpen,
+  onOpenCheatsheet,
+  cheatsheetOpen,
   loading,
   error,
   open = false,
@@ -455,17 +463,6 @@ export default function FileExplorer({
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar p-sm">
-          <button
-            onClick={() => {
-              onOpenRoadmap();
-              onClose?.();
-            }}
-            title="Browse the practice roadmap and jump straight to a problem"
-            className="w-full mb-sm bg-primary/10 border border-primary/30 text-primary px-md py-2 rounded font-code-sm text-code-sm hover:bg-primary/20 transition-colors flex items-center justify-center gap-xs"
-          >
-            <Icon name="map" size={18} />
-            Roadmap
-          </button>
           <StudySection
             entries={studyEntries}
             onOpen={onOpenStudy}
@@ -484,6 +481,44 @@ export default function FileExplorer({
             </div>
           )}
           {error && <div className="p-md text-error font-code-sm text-code-sm">{error}</div>}
+
+          {/* Roadmap sits alongside the file sections: one note, opened as a page. */}
+          <div className="pt-2">
+            <div
+              onClick={() => {
+                onOpenRoadmap();
+                onClose?.();
+              }}
+              title="Browse the practice roadmap and jump straight to a problem"
+              className={`flex items-center gap-xs px-sm py-1 cursor-pointer rounded ${
+                roadmapOpen
+                  ? 'bg-surface-variant/40 text-secondary-fixed-dim'
+                  : 'text-on-surface hover:bg-surface-variant/40'
+              }`}
+            >
+              <span className="w-4 shrink-0" />
+              <Icon name="map" size={15} className="text-primary shrink-0" />
+              <span className="font-label-caps text-label-caps uppercase tracking-wider">Roadmap</span>
+            </div>
+
+            {/* Cheat sheets: same idea, but the note is picked inside a dialog. */}
+            <div
+              onClick={() => {
+                onOpenCheatsheet();
+                onClose?.();
+              }}
+              title="Open a cheat sheet from the Cheatsheets folder"
+              className={`flex items-center gap-xs px-sm py-1 cursor-pointer rounded ${
+                cheatsheetOpen
+                  ? 'bg-surface-variant/40 text-secondary-fixed-dim'
+                  : 'text-on-surface hover:bg-surface-variant/40'
+              }`}
+            >
+              <span className="w-4 shrink-0" />
+              <Icon name="menu_book" size={15} className="text-primary shrink-0" />
+              <span className="font-label-caps text-label-caps uppercase tracking-wider">Cheat Sheet</span>
+            </div>
+          </div>
 
           {!loading &&
             !error &&

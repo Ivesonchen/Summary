@@ -1,49 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import Markdown from './Markdown';
+import { ROADMAP_DOC, resolveDocLink } from './RoadmapPage';
 import { fetchDoc, fetchDocs } from '../lib/api';
 import type { DocSummary } from '../types';
 
-interface RoadmapDialogProps {
+/** Folder whose markdown notes are offered in the picker. */
+export const CHEATSHEET_FOLDER = 'Cheatsheets';
+
+const LAST_DOC_KEY = 'cheatsheetDoc';
+
+interface CheatsheetDialogProps {
   onClose: () => void;
   /** Open a repo path (solution file or problem folder). Returns false when it isn't in the tree. */
   onOpenProblem: (repoPath: string) => boolean | Promise<boolean>;
 }
 
-const LAST_DOC_KEY = 'roadmapDoc';
-const PREFERRED_DOC = 'Interview-Problem-Categories.md';
-
 /**
- * Resolve a markdown link against the document that contains it, producing a
- * repo-relative POSIX path. Handles `../`, `./` and percent-encoded segments
- * (the roadmap encodes spaces and parentheses).
+ * Read-only viewer for the cheat sheets in `Cheatsheets/`. A picker in the
+ * header switches between the notes; links that point at a solution file (or a
+ * problem folder) load that problem into the editor, links to other notes
+ * navigate within the viewer.
  */
-function resolveDocLink(docPath: string, href: string): string {
-  const withoutFragment = href.split('#')[0].split('?')[0];
-  const segments = docPath.split('/').slice(0, -1);
-  for (const raw of withoutFragment.split('/')) {
-    if (!raw || raw === '.') continue;
-    if (raw === '..') {
-      segments.pop();
-      continue;
-    }
-    let decoded = raw;
-    try {
-      decoded = decodeURIComponent(raw);
-    } catch {
-      // Leave the segment as-is when it isn't valid percent-encoding.
-    }
-    segments.push(decoded);
-  }
-  return segments.join('/');
-}
-
-/**
- * Read-only viewer for the repo's markdown notes, used as the practice roadmap.
- * Links that point at a solution file (or a problem folder) load that problem
- * into the editor; links to other notes navigate within the viewer.
- */
-export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogProps) {
+export default function CheatsheetDialog({ onClose, onOpenProblem }: CheatsheetDialogProps) {
   const [docs, setDocs] = useState<DocSummary[]>([]);
   const [docPath, setDocPath] = useState<string | null>(null);
   const [content, setContent] = useState('');
@@ -52,26 +31,31 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     fetchDocs()
       .then((list) => {
-        setDocs(list);
+        if (cancelled) return;
+        // The roadmap lives in the same folder but has its own page.
+        const sheets = list.filter((d) => d.folder === CHEATSHEET_FOLDER && d.path !== ROADMAP_DOC);
+        setDocs(sheets);
         const remembered = localStorage.getItem(LAST_DOC_KEY);
-        const pick =
-          list.find((d) => d.path === remembered) ??
-          list.find((d) => d.path.endsWith(PREFERRED_DOC)) ??
-          list[0];
+        const pick = sheets.find((d) => d.path === remembered) ?? sheets[0];
         if (pick) setDocPath(pick.path);
         else {
           setLoading(false);
           setError(
-            'No markdown notes found in the file store. If the server runs with FILE_SOURCE=blob, re-run `npm run upload:blob` so the .md files are mirrored to the container.'
+            `No markdown notes found under ${CHEATSHEET_FOLDER}/. If the server runs with FILE_SOURCE=blob, re-run \`npm run upload:blob\` so the .md files are mirrored to the container.`
           );
         }
       })
       .catch((e) => {
+        if (cancelled) return;
         setError((e as Error).message);
         setLoading(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -105,6 +89,15 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // The picker lists notes in the cheat sheet folder; a note reached by
+  // following a link can sit elsewhere, so keep it selectable too.
+  const options = useMemo(() => {
+    if (docPath && !docs.some((d) => d.path === docPath)) {
+      return [...docs, { path: docPath, name: docPath.split('/').pop() ?? docPath, folder: '' }];
+    }
+    return docs;
+  }, [docs, docPath]);
+
   const handleLink = useCallback(
     async (href: string | undefined) => {
       if (!href || !docPath) return;
@@ -112,7 +105,10 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
         window.open(href, '_blank', 'noreferrer');
         return;
       }
-      if (href.startsWith('#')) return; // in-page anchor: nothing to resolve
+      if (href.startsWith('#')) {
+        document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
 
       const target = resolveDocLink(docPath, href);
       if (target.toLowerCase().endsWith('.md')) {
@@ -134,14 +130,15 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-sm px-md py-sm border-b border-outline-variant shrink-0">
-          <Icon name="map" size={20} className="text-primary" />
-          <span className="font-headline-sm text-headline-sm text-on-surface shrink-0">Roadmap</span>
+          <Icon name="menu_book" size={20} className="text-primary" />
+          <span className="font-headline-sm text-headline-sm text-on-surface shrink-0">Cheat Sheet</span>
           <select
             value={docPath ?? ''}
             onChange={(e) => setDocPath(e.target.value)}
+            aria-label="Pick a cheat sheet"
             className="ml-auto min-w-0 max-w-[46%] bg-surface-container-high border border-outline-variant rounded px-2 py-1 font-code-sm text-code-sm text-on-surface-variant"
           >
-            {docs.map((doc) => (
+            {options.map((doc) => (
               <option key={doc.path} value={doc.path}>
                 {doc.folder ? `${doc.folder}/${doc.name}` : doc.name}
               </option>
@@ -149,7 +146,7 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
           </select>
           <button
             onClick={onClose}
-            aria-label="Close roadmap"
+            aria-label="Close cheat sheet"
             className="text-outline hover:text-on-surface shrink-0"
           >
             <Icon name="close" size={20} />
@@ -174,7 +171,7 @@ export default function RoadmapDialog({ onClose, onOpenProblem }: RoadmapDialogP
         </div>
 
         <div className="px-md py-1.5 border-t border-outline-variant font-code-sm text-code-sm text-outline shrink-0">
-          Click any problem link to load it into the editor.
+          Pick a note above · click any problem link to load it into the editor.
         </div>
       </div>
     </div>

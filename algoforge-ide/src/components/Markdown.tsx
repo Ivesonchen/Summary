@@ -13,6 +13,27 @@ interface MarkdownProps {
 
 type Node = { children?: React.ReactNode };
 
+/** Flatten a heading's children back to plain text, for anchor ids. */
+function textOf(node: React.ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  const props = (node as { props?: { children?: React.ReactNode } }).props;
+  return props ? textOf(props.children) : '';
+}
+
+/**
+ * Anchor id for a heading. Must stay in sync with the outline builder in
+ * RoadmapPage so its links find the headings.
+ */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s\u4e00-\u9fff-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+}
+
 /** Pull the raw text and language out of the `<code>` inside a `<pre>`. */
 function readCodeBlock(children: React.ReactNode): { code: string; lang: string | null } {
   const child = Array.isArray(children) ? children[0] : children;
@@ -31,17 +52,26 @@ export default function Markdown({ children, onLinkClick }: MarkdownProps) {
   const components = useMemo(
     () => ({
       h1: ({ children }: Node) => (
-        <h1 className="font-headline-md text-headline-md font-semibold text-primary mt-lg mb-sm first:mt-0">
+        <h1
+          id={slugify(textOf(children))}
+          className="font-headline-md text-headline-md font-semibold text-primary mt-lg mb-sm first:mt-0 scroll-mt-4"
+        >
           {children}
         </h1>
       ),
       h2: ({ children }: Node) => (
-        <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface mt-lg mb-sm pb-1 border-b border-outline-variant/60">
+        <h2
+          id={slugify(textOf(children))}
+          className="font-headline-sm text-headline-sm font-semibold text-on-surface mt-lg mb-sm pb-1 border-b border-outline-variant/60 scroll-mt-4"
+        >
           {children}
         </h2>
       ),
       h3: ({ children }: Node) => (
-        <h3 className="font-body-sm text-body-sm font-bold text-tertiary mt-md mb-xs uppercase tracking-wide">
+        <h3
+          id={slugify(textOf(children))}
+          className="font-body-sm text-body-sm font-bold text-tertiary mt-md mb-xs uppercase tracking-wide scroll-mt-4"
+        >
           {children}
         </h3>
       ),
