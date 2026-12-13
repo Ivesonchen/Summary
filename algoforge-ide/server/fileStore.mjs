@@ -264,20 +264,71 @@ function collapseProblems(nodes) {
 }
 
 
+/**
+ * Memoize an async loader. Concurrent callers share one in-flight load. Once a
+ * value exists, callers get it immediately and a value older than `ttlMs`
+ * triggers a background refresh. invalidate() drops the value, so the next
+ * caller waits for a load that starts after the invalidation.
+ */
+function staleWhileRevalidate(load, ttlMs) {
+  let value;
+  let loadedAt = 0;
+  let pending = null;
+  let generation = 0;
+
+  const refresh = () => {
+    if (pending) return pending;
+    const gen = generation;
+    const p = load()
+      .then((v) => {
+        if (gen === generation) {
+          value = v;
+          loadedAt = Date.now();
+        }
+        return v;
+      })
+      .finally(() => {
+        if (pending === p) pending = null;
+      });
+    pending = p;
+    return p;
+  };
+
+  return {
+    async get() {
+      if (loadedAt === 0) return refresh();
+      if (Date.now() - loadedAt >= ttlMs) {
+        refresh().catch((err) => console.error('background refresh failed:', err));
+      }
+      return value;
+    },
+    invalidate() {
+      generation++;
+      value = undefined;
+      loadedAt = 0;
+      pending = null;
+    },
+  };
+}
+
+const LISTING_TTL_MS = 30000;
+
 /** Base class: shares tree assembly; subclasses provide the raw data. */
 class FileStore {
   constructor() {
-    this._treeCache = null;
-    this._treeCacheAt = 0;
-    this._treeTtlMs = 30000;
-    // Resolving a problem's group costs one blob round trip, and there are
-    // hundreds of them. Keep results across tree rebuilds; groups rarely change.
+    this._tree = staleWhileRevalidate(() => this._buildTree(), LISTING_TTL_MS);
+    this._docs = staleWhileRevalidate(() => this._buildDocs(), LISTING_TTL_MS);
+    // problem folder -> { version, group }. Reading a meta.json is one blob
+    // round trip, so a group is only re-read when its meta.json version changes.
     this._groupCache = new Map();
-    this._groupCacheAt = 0;
-    this._groupTtlMs = 10 * 60 * 1000;
   }
 
-  async listSourcePaths() {
+  /**
+   * One pass over the store: { sourcePaths, metaVersions }, where metaVersions
+   * maps each problem folder that has a meta.json to a value that changes
+   * whenever that meta.json changes (etag / mtime).
+   */
+  async listTreeEntries() {
     throw new Error('not implemented');
   }
   async getFile() {
@@ -294,16 +345,21 @@ class FileStore {
   }
 
   /** Markdown notes in the repo, sorted with the roadmap-style docs first. */
-  async getDocs() {
+  getDocs() {
+    return this._docs.get();
+  }
+
+  async _buildDocs() {
     const paths = await this.listDocPaths();
     return paths
       .map((p) => ({ path: p, name: path.basename(p, '.md'), folder: path.dirname(p) === '.' ? '' : path.dirname(p) }))
       .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   }
 
-  /** Invalidate the cached tree (call after any write). */
+  /** Invalidate the cached tree and doc list (call after any write). */
   invalidateTree() {
-    this._treeCache = null;
+    this._tree.invalidate();
+    this._docs.invalidate();
   }
 
   // --- writes (implemented by subclasses) ---
@@ -333,7 +389,6 @@ class FileStore {
     await this.writeFile(solutionPath, EXT_STARTERS[ext]);
     const meta = Number.isFinite(Number(group)) ? { group: Number(group) } : {};
     await this.writeFile(`${problemPath}/meta.json`, JSON.stringify(meta, null, 2) + '\n');
-    this._groupCache.delete(problemPath);
     this.invalidateTree();
     return { problemPath, solutionPath };
   }
@@ -419,42 +474,49 @@ class FileStore {
   }
 
   /**
-   * Read the numeric `group` for each problem folder path. Only paths missing
-   * from the cache are fetched, and those fan out wide because each one is an
-   * independent round trip rather than CPU work.
+   * Read the numeric `group` for each problem folder path. Folders without a
+   * meta.json have no group and are never fetched. The rest are fetched only
+   * when their meta.json version changed, fanning out wide because each one is
+   * an independent round trip rather than CPU work.
    */
-  async getGroupsForProblems(problemPaths) {
-    if (Date.now() - this._groupCacheAt > this._groupTtlMs) {
-      this._groupCache.clear();
-      this._groupCacheAt = Date.now();
+  async getGroupsForProblems(problemPaths, metaVersions) {
+    const groups = new Map();
+    const stale = [];
+    for (const p of problemPaths) {
+      const version = metaVersions.get(p);
+      const cached = this._groupCache.get(p);
+      if (version === undefined) groups.set(p, null);
+      else if (cached && cached.version === version) groups.set(p, cached.group);
+      else stale.push(p);
     }
 
-    const missing = problemPaths.filter((p) => !this._groupCache.has(p));
     const batchSize = 64;
-    for (let i = 0; i < missing.length; i += batchSize) {
-      const batch = missing.slice(i, i + batchSize);
+    for (let i = 0; i < stale.length; i += batchSize) {
+      const batch = stale.slice(i, i + batchSize);
       const metas = await Promise.all(batch.map((p) => this.getMeta(p).catch(() => ({}))));
       batch.forEach((p, idx) => {
         const g = metas[idx] ? metas[idx].group : undefined;
-        this._groupCache.set(p, typeof g === 'number' ? g : null);
+        const group = typeof g === 'number' ? g : null;
+        this._groupCache.set(p, { version: metaVersions.get(p), group });
+        groups.set(p, group);
       });
     }
 
-    return new Map(problemPaths.map((p) => [p, this._groupCache.get(p) ?? null]));
+    return groups;
   }
 
-  async getTree() {
-    if (this._treeCache && Date.now() - this._treeCacheAt < this._treeTtlMs) {
-      return this._treeCache;
-    }
+  getTree() {
+    return this._tree.get();
+  }
 
-    const paths = await this.listSourcePaths();
-    const top = buildTreeFromPaths(paths);
+  async _buildTree() {
+    const { sourcePaths, metaVersions } = await this.listTreeEntries();
+    const top = buildTreeFromPaths(sourcePaths);
 
     // Attach the group from meta.json to each problem, then sort by (group, name).
     const problemPaths = [];
     collectProblemPaths(top, problemPaths);
-    const groups = await this.getGroupsForProblems(problemPaths);
+    const groups = await this.getGroupsForProblems(problemPaths, metaVersions);
     finalizeOrder(top, groups);
 
     // Index the top-level section folders that actually contain source files.
@@ -478,10 +540,7 @@ class FileStore {
       }
     }
 
-    const result = { sections, root: this.rootName() };
-    this._treeCache = result;
-    this._treeCacheAt = Date.now();
-    return result;
+    return { sections, root: this.rootName() };
   }
 }
 
@@ -524,8 +583,9 @@ class DiskFileStore extends FileStore {
     this.root = root;
   }
 
-  async listSourcePaths() {
-    const out = [];
+  async listTreeEntries() {
+    const sourcePaths = [];
+    const metaVersions = new Map();
     const walk = (absDir, relDir) => {
       let entries;
       try {
@@ -537,16 +597,18 @@ class DiskFileStore extends FileStore {
         if (entry.name.startsWith('.')) continue;
         if (IGNORED.has(entry.name)) continue;
         const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+        const abs = path.join(absDir, entry.name);
         if (entry.isDirectory()) {
-          walk(path.join(absDir, entry.name), rel);
+          walk(abs, rel);
         } else if (entry.isFile()) {
           const ext = path.extname(entry.name).toLowerCase();
-          if (SOURCE_EXT.has(ext) || parseSolutionFile(entry.name)) out.push(rel);
+          if (SOURCE_EXT.has(ext) || parseSolutionFile(entry.name)) sourcePaths.push(rel);
+          else if (entry.name === 'meta.json' && relDir) metaVersions.set(relDir, fs.statSync(abs).mtimeMs);
         }
       }
     };
     walk(this.root, '');
-    return out;
+    return { sourcePaths, metaVersions };
   }
 
   /** All syncable files (source solutions + meta.json), for GitHub sync. */
@@ -683,17 +745,18 @@ class BlobFileStore extends FileStore {
     this._rootName = rootName;
   }
 
-  async listSourcePaths() {
-    const out = [];
+  async listTreeEntries() {
+    const sourcePaths = [];
+    const metaVersions = new Map();
     for await (const blob of this.container.listBlobsFlat()) {
       const name = blob.name; // stored as a POSIX relative path
+      if (IGNORED.has(name.split('/')[0])) continue;
+      const base = path.basename(name);
       const ext = path.extname(name).toLowerCase();
-      if (!SOURCE_EXT.has(ext) && !parseSolutionFile(path.basename(name))) continue;
-      const top = name.split('/')[0];
-      if (IGNORED.has(top)) continue;
-      out.push(name);
+      if (SOURCE_EXT.has(ext) || parseSolutionFile(base)) sourcePaths.push(name);
+      else if (base === 'meta.json' && name.includes('/')) metaVersions.set(path.posix.dirname(name), blob.properties.etag);
     }
-    return out;
+    return { sourcePaths, metaVersions };
   }
 
   /** All syncable files (source solutions + meta.json), for GitHub sync. */

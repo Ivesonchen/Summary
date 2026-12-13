@@ -46,6 +46,10 @@ app.use((req, res, next) => {
 // The file store is disk-backed locally and Blob-backed in the cloud (FILE_SOURCE).
 const store = await createFileStore();
 
+// Build the tree and doc list at boot, so a cold replica's first request
+// joins a load already in flight instead of starting one.
+Promise.all([store.getTree(), store.getDocs()]).catch((err) => console.error('cache warm-up failed:', err));
+
 // Study progress store (shared JSON doc), same backing as FILE_SOURCE.
 const studyStore = await createStudyStore();
 
