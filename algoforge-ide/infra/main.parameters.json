@@ -36,10 +36,10 @@
       "value": "copilot"
     },
     "copilotModel": {
-      "value": "auto"
+      "value": "claude-opus-5.5"
     },
     "copilotReasoningEffort": {
-      "value": ""
+      "value": "low"
     }
   }
 }
