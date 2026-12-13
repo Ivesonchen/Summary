@@ -333,13 +333,19 @@ export async function copilotChat(messages) {
 
   const preferredModel = process.env.COPILOT_MODEL || '';
 
-  const session = await c.createSession({
-    workingDirectory: WORK_DIR,
-    streaming: true,
-    onPermissionRequest: denyAllPermissions(),
-    ...(preferredModel ? { model: preferredModel } : {}),
-    ...(REASONING_EFFORT ? { reasoningEffort: REASONING_EFFORT } : {}),
-  });
+  let session;
+  try {
+    session = await c.createSession({
+      workingDirectory: WORK_DIR,
+      streaming: true,
+      onPermissionRequest: denyAllPermissions(),
+      ...(preferredModel ? { model: preferredModel } : {}),
+      ...(REASONING_EFFORT ? { reasoningEffort: REASONING_EFFORT } : {}),
+    });
+  } catch (err) {
+    // e.g. 'Model "x" is not available' after a model is retired: show the UI the real reason.
+    throw new FileError(`Copilot session failed: ${err.message}`, 502);
+  }
 
   try {
     const content = await new Promise((resolve, reject) => {

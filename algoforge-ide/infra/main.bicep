@@ -62,7 +62,7 @@ param githubModelsModel string = ''
 @description('AI provider for the chat tab: "github-models" (default) or "copilot".')
 param aiProvider string = 'github-models'
 
-@description('Copilot model id (used when aiProvider=copilot), e.g. claude-opus-4.8.')
+@description('Copilot model id (used when aiProvider=copilot), e.g. claude-opus-5.5.')
 param copilotModel string = ''
 
 @description('Copilot reasoning effort (low|medium|high|xhigh|max) for models that support it. low = fastest; empty uses the model default.')
