@@ -104,13 +104,15 @@ async function main() {
   // e.g. the flat "Array/[4] 2 Sum.java" after restructuring to "Array/2 Sum/solution.java").
   let deleted = 0;
   for await (const blob of container.listBlobsFlat()) {
+    // The study store shares this container but is not part of the repository.
+    if (blob.name.startsWith('.study/')) continue;
     if (!localSet.has(blob.name)) {
       await container.deleteBlob(blob.name);
       deleted++;
     }
   }
   console.log(`Deleted ${deleted} stale blob(s).`);
-  console.log(`Done. Container "${CONTAINER}" now mirrors ${files.length} local files.`);
+  console.log(`Done. Synced ${files.length} repository files to "${CONTAINER}".`);
 }
 
 await main().catch((err) => {

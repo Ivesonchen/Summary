@@ -109,6 +109,9 @@ AZURE_STORAGE_ACCOUNT_URL=https://<account>.blob.core.windows.net npm run upload
 AZURE_STORAGE_CONNECTION_STRING="..." npm run upload:blob
 ```
 
+The sync removes stale repository files but leaves `.study/` untouched. The API
+stores your review progress there, independently of the exercise files.
+
 Then run the API with `FILE_SOURCE=blob` and the same `AZURE_STORAGE_*` settings. In Azure,
 prefer `AZURE_STORAGE_ACCOUNT_URL` + a managed identity (no secrets in config).
 
