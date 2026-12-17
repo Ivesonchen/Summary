@@ -4,6 +4,7 @@ import Icon from '../Icon';
 import Markdown from '../Markdown';
 import ChatPanel from './ChatPanel';
 import type { ChatContext } from './ChatPanel';
+import { useEditorShortcuts } from './useEditorShortcuts';
 
 interface SolutionPaneProps {
   content: string;
@@ -12,8 +13,8 @@ interface SolutionPaneProps {
   loading: boolean;
   onChange: (value: string) => void;
   onReset: () => void;
-  onSave: () => void;
-  onRun: () => void;
+  onSave: (code: string) => void;
+  onRun: (code: string) => void;
   runnable: boolean;
   running: boolean;
   canSave: boolean;
@@ -44,6 +45,7 @@ export default function SolutionPane({
   isDone,
   chatContext,
 }: SolutionPaneProps) {
+  const bindShortcuts = useEditorShortcuts(onSave, onRun);
   const [tab, setTab] = useState<'solution' | 'chat'>('solution');
   const [rateOpen, setRateOpen] = useState(false);
   // A `solution.md` write-up opens rendered; the toggle switches to the editor.
@@ -55,8 +57,8 @@ export default function SolutionPane({
   const preview = isMarkdown && !editing;
   return (
     <section className="flex-1 min-w-0 min-h-[60vh] md:min-h-0 bg-surface-container-low flex flex-col overflow-hidden">
-      <div className="h-9 px-md flex items-center gap-sm bg-surface-container border-b border-outline-variant shrink-0">
-        <div className="flex items-center gap-md h-full">
+      <div className="min-h-9 px-sm flex flex-wrap items-center gap-x-sm bg-surface-container border-b border-outline-variant shrink-0">
+        <div className="flex items-center gap-3 h-9">
           <button
             onClick={() => setTab('solution')}
             className={`h-full flex items-center gap-xs font-label-caps text-label-caps uppercase tracking-wider border-b-2 -mb-px transition-colors ${
@@ -83,8 +85,8 @@ export default function SolutionPane({
         </div>
         {tab === 'solution' && (
           <>
-            {fileName && <span className="ml-auto font-code-sm text-code-sm text-outline truncate">{fileName}</span>}
-            <div className={`flex items-center gap-sm ${fileName ? '' : 'ml-auto'}`}>
+            {fileName && <span title={fileName} className="flex-1 min-w-0 font-code-sm text-code-sm text-outline text-right truncate">{fileName}</span>}
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 min-h-9 py-1">
               {isMarkdown && (
                 <button
                   onClick={() => setEditing((e) => !e)}
@@ -115,7 +117,7 @@ export default function SolutionPane({
                 <Icon name="restart_alt" size={16} />
               </button>
               <button
-                onClick={onSave}
+                onClick={() => onSave(content)}
                 disabled={!canSave || !dirty || saving}
                 title={canSave ? 'Save changes to this solution' : 'Open a problem solution to save'}
                 className="flex items-center gap-xs px-sm py-0.5 rounded font-body-sm text-body-sm border border-outline-variant text-on-surface-variant hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed"
@@ -178,7 +180,7 @@ export default function SolutionPane({
                 )}
               </div>
               <button
-                onClick={onRun}
+                onClick={() => onRun(content)}
                 disabled={!runnable || running}
                 title={runnable ? 'Run this solution (Ctrl/Cmd+R)' : 'This language cannot be executed by the sandbox'}
                 className="flex items-center gap-xs px-sm py-0.5 rounded font-body-sm text-body-sm bg-primary-container text-on-primary-container hover:bg-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -214,10 +216,7 @@ export default function SolutionPane({
             language={monacoLang}
             value={content}
             onChange={(v) => onChange(v ?? '')}
-            onMount={(editor, monaco) => {
-              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => onSave());
-              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyR, () => onRun());
-            }}
+            onMount={bindShortcuts}
             options={{
               minimap: { enabled: false },
               fontSize: 13,

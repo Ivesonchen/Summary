@@ -1,5 +1,6 @@
 import Editor from '@monaco-editor/react';
 import Icon from '../Icon';
+import { useEditorShortcuts } from './useEditorShortcuts';
 
 // Short label per extension for the playground language switcher.
 const EXT_LABEL: Record<string, string> = {
@@ -20,8 +21,8 @@ interface PracticePaneProps {
   onSwitchLanguage: (ext: string) => void;
   onChange: (value: string) => void;
   onReset: () => void;
-  onRun: () => void;
-  onSave: () => void;
+  onRun: (code: string) => void;
+  onSave: (code: string) => void;
   runnable: boolean;
   running: boolean;
   canSave: boolean;
@@ -43,14 +44,15 @@ export default function PracticePane({
   canSave,
   saving,
 }: PracticePaneProps) {
+  const bindShortcuts = useEditorShortcuts(onSave, onRun);
   return (
     <section className="flex-1 min-w-0 min-h-[60vh] md:min-h-0 bg-surface flex flex-col overflow-hidden border-t md:border-t-0 md:border-l border-outline-variant">
-      <div className="h-9 px-md flex justify-between items-center bg-surface-container border-b border-outline-variant shrink-0">
+      <div className="min-h-9 px-sm py-1 flex flex-wrap gap-1 justify-between items-center bg-surface-container border-b border-outline-variant shrink-0">
         <span className="font-label-caps text-label-caps text-secondary uppercase tracking-wider flex items-center gap-xs">
           <Icon name="science" size={14} />
           Playground
         </span>
-        <div className="flex items-center gap-sm">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           {/* Playground language switcher (independent of the standard solution) */}
           {languages.length > 0 && (
             <select
@@ -77,7 +79,7 @@ export default function PracticePane({
             <Icon name="restart_alt" size={16} />
           </button>
           <button
-            onClick={onSave}
+            onClick={() => onSave(value)}
             disabled={!canSave || saving}
             title={canSave ? 'Save this as a new solution to the problem' : 'Open a problem to save a new solution'}
             className="flex items-center gap-xs px-sm py-0.5 rounded font-body-sm text-body-sm border border-outline-variant text-on-surface-variant hover:text-secondary disabled:opacity-40 disabled:cursor-not-allowed"
@@ -86,7 +88,7 @@ export default function PracticePane({
             {saving ? 'Saving…' : 'Save'}
           </button>
           <button
-            onClick={onRun}
+            onClick={() => onRun(value)}
             disabled={!runnable || running}
             title={runnable ? 'Run this code (Ctrl/Cmd+R)' : 'This language cannot be executed by the sandbox'}
             className="flex items-center gap-xs px-sm py-0.5 rounded font-body-sm text-body-sm bg-primary-container text-on-primary-container hover:bg-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -103,10 +105,7 @@ export default function PracticePane({
           language={monacoLang === 'plaintext' ? 'javascript' : monacoLang}
           value={value}
           onChange={(v) => onChange(v ?? '')}
-          onMount={(editor, monaco) => {
-            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyR, () => onRun());
-            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => onSave());
-          }}
+          onMount={bindShortcuts}
           options={{
             minimap: { enabled: false },
             fontSize: 13,

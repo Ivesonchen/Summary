@@ -8,6 +8,7 @@
     "server": "node server/index.mjs",
     "web": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --experimental-strip-types --test tests/roadmap.test.mjs",
     "preview": "vite preview",
     "upload:blob": "node scripts/upload-repo-to-blob.mjs"
   },
@@ -18,10 +19,13 @@
     "@monaco-editor/react": "^4.6.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "mdast-util-from-markdown": "^2.0.3",
+    "mdast-util-to-string": "^4.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "unist-util-visit": "^5.1.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

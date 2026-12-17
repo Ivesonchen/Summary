@@ -45,7 +45,7 @@ export default function BottomPanel({
   const [tab, setTab] = useState<Tab>('console');
   // Collapsed to just the tab row, giving the editors the full height. The
   // choice is remembered, like the editor split.
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) !== '0');
 
   const applyCollapsed = (next: boolean) => {
     setCollapsed(next);
@@ -79,7 +79,7 @@ export default function BottomPanel({
       }`}
     >
       {/* Tab row */}
-      <div className="flex items-center gap-md px-md pt-2 border-b border-outline-variant/30 h-9 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-md px-sm sm:px-md pt-2 border-b border-outline-variant/30 h-9 shrink-0">
         {tabBtn('console', 'terminal', 'Console')}
         {tabBtn('tests', 'fact_check', 'Tests')}
         {tabBtn('output', 'wysiwyg', 'Output')}

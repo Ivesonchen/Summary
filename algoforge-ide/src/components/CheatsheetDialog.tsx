@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import Markdown from './Markdown';
-import { ROADMAP_DOC, resolveDocLink } from './RoadmapPage';
 import { fetchDoc, fetchDocs } from '../lib/api';
+import { ROADMAP_DOC, resolveDocLink } from '../lib/roadmap';
 import type { DocSummary } from '../types';
 
 /** Folder whose markdown notes are offered in the picker. */

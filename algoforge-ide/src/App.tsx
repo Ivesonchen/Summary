@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import TopNavBar from './components/TopNavBar';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import TopNavBar, { PRACTICE_PATH } from './components/TopNavBar';
 import FileExplorer from './components/Sidebar/FileExplorer';
 import SolutionPane from './components/Editor/SolutionPane';
 import PracticePane from './components/Editor/PracticePane';
@@ -8,9 +8,11 @@ import CreateDialog from './components/CreateDialog';
 import GitHubDialog from './components/GitHubDialog';
 import CheatsheetDialog from './components/CheatsheetDialog';
 import RoadmapPage from './components/RoadmapPage';
+import ArgoPracticePage from './components/ArgoPracticePage';
 import StudyDashboard from './components/StudyDashboard';
 import { extToLanguage, extToMonaco, fetchFile, fetchProblem, fetchTree, runCode, saveSolution, savePlaygroundSolution } from './lib/api';
 import { compareRuns } from './lib/compare';
+import { indexProblems, resolveProblemLink, type ProblemTarget } from './lib/roadmap';
 import { pickReviewNext, useStudy } from './lib/study';
 import type {
   FileNode,
@@ -20,7 +22,6 @@ import type {
   RunResult,
   Section,
   TestOutcome,
-  TreeNode,
 } from './types';
 
 // Complete, runnable starter programs (stdin -> stdout model, like an online judge).
@@ -40,23 +41,10 @@ const STARTER: Record<Language, string> = {
 // Languages the sandbox can run and save (extensions the playground can switch between).
 const SUPPORTED_EXTS = ['java', 'py', 'js', 'ts', 'cpp', 'c', 'go'];
 
-/** Find a problem node by its path anywhere in the sections tree. */
-function findProblem(sections: Section[], targetPath: string): ProblemNode | null {
-  const walk = (nodes: TreeNode[]): ProblemNode | null => {
-    for (const node of nodes) {
-      if (node.type === 'problem' && node.path === targetPath) return node;
-      if (node.type === 'folder') {
-        const hit = walk(node.children);
-        if (hit) return hit;
-      }
-    }
-    return null;
-  };
-  for (const s of sections) {
-    const hit = walk(s.children);
-    if (hit) return hit;
-  }
-  return null;
+type Page = 'editor' | 'roadmap' | 'study' | 'practice' | 'practice-editor';
+
+function pageAtLocation(): Page {
+  return window.location.pathname.replace(/\/+$/, '') === PRACTICE_PATH ? 'practice' : 'editor';
 }
 
 export default function App() {
@@ -64,6 +52,7 @@ export default function App() {
   const [rootName, setRootName] = useState('');
   const [treeLoading, setTreeLoading] = useState(true);
   const [treeError, setTreeError] = useState<string | null>(null);
+  const problems = useMemo(() => indexProblems(sections), [sections]);
 
   // Selection: either a standalone problem (algorithm folder) or a loose file.
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -73,6 +62,8 @@ export default function App() {
   const [solution, setSolution] = useState('');
   const [solutionOriginal, setSolutionOriginal] = useState('');
   const [fileLoading, setFileLoading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const selection = useRef(0);
   const [solutionName, setSolutionName] = useState<string | null>(null);
   const [activeSolutionPath, setActiveSolutionPath] = useState<string | null>(null);
   const [solutionDirty, setSolutionDirty] = useState(false);
@@ -96,11 +87,33 @@ export default function App() {
   const [activeProblem, setActiveProblem] = useState<ProblemNode | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
-  const [roadmapOpen, setRoadmapOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
-  // When true the review schedule replaces both editor panes.
-  const [studyPageOpen, setStudyPageOpen] = useState(false);
+  const [page, setPage] = useState<Page>(pageAtLocation);
+  const inPractice = page === 'practice' || page === 'practice-editor';
+  const editorVisible = page === 'editor' || page === 'practice-editor';
   const [navOpen, setNavOpen] = useState(false); // mobile sidebar drawer
+
+  const navigate = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const path = event.currentTarget.pathname;
+    if (path !== window.location.pathname) window.history.pushState(null, '', path);
+    setPage(pageAtLocation());
+    setNavOpen(false);
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPage(pageAtLocation());
+      setNavOpen(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = inPractice ? 'Argo practice | Playground' : 'Playground';
+  }, [inPractice]);
 
   // Adjustable split between the two editor panes (left width %, desktop only).
   const editorRowRef = useRef<HTMLDivElement>(null);
@@ -163,8 +176,12 @@ export default function App() {
   // A `solution.md` write-up is shown whole (statement, notes and code); the
   // returned `codeExt` is the language of its embedded code block, which the
   // caller uses to pick the playground language. Returns the ext to practise in.
-  const loadSolution = useCallback(async (filePath: string, ext: string): Promise<string> => {
+  const loadSolution = useCallback(async (filePath: string, ext: string): Promise<string | null> => {
+    const request = ++selection.current;
     setFileLoading(true);
+    setFileError(null);
+    setSolution('');
+    setRunning(false);
     setPracticeResult(null);
     setTestOutcome(null);
     setStatus(null);
@@ -175,6 +192,7 @@ export default function App() {
     setSolutionDirty(false);
     try {
       const res = await fetchFile(filePath);
+      if (request !== selection.current) return null;
       setSolution(res.content);
       setSolutionOriginal(res.content);
       if (res.ext && res.ext !== ext) {
@@ -183,12 +201,12 @@ export default function App() {
       }
       return res.codeExt ?? res.ext ?? ext;
     } catch (e) {
-      const msg = `// Failed to load file: ${(e as Error).message}`;
-      setSolution(msg);
-      setSolutionOriginal(msg);
-      return ext;
+      if (request === selection.current) {
+        setFileError(e instanceof Error ? e.message : 'Failed to load the solution.');
+      }
+      return null;
     } finally {
-      setFileLoading(false);
+      if (request === selection.current) setFileLoading(false);
     }
   }, []);
 
@@ -201,37 +219,24 @@ export default function App() {
     setPractice(STARTER[lang]);
   }, []);
 
-  // Selecting a problem: load its default language (prefer Java) and fetch group.
   const handleSelectProblem = useCallback(
-    async (problem: ProblemNode) => {
-      setSelectedPath(problem.path);
+    async (problem: ProblemNode, lang?: ProblemLanguage) => {
+      setSelectedPath(lang?.path ?? problem.path);
       setTitle(problem.name);
       setActiveProblem(problem);
       setGroup(problem.group ?? null);
-      const preferred =
-        problem.languages.find((l) => l.ext === 'java') ?? problem.languages[0];
-      if (preferred) {
-        applyPracticeLanguage(await loadSolution(preferred.path, preferred.ext));
-      }
+      const preferred = lang ?? problem.languages.find((l) => l.ext === 'java') ?? problem.languages[0];
+      const ext = await loadSolution(preferred.path, preferred.ext);
+      if (!ext) return;
+      applyPracticeLanguage(ext);
+      const request = selection.current;
       fetchProblem(problem.path)
-        .then((p) => setGroup(p.meta?.group ?? null))
-        .catch(() => {});
-    },
-    [loadSolution, applyPracticeLanguage]
-  );
-
-  // Open a SPECIFIC solution file within a problem (a chosen language/variant),
-  // keeping the problem context and matching the playground language.
-  const handleSelectProblemFile = useCallback(
-    async (problem: ProblemNode, lang: ProblemLanguage) => {
-      setSelectedPath(lang.path);
-      setTitle(problem.name);
-      setActiveProblem(problem);
-      setGroup(problem.group ?? null);
-      applyPracticeLanguage(await loadSolution(lang.path, lang.ext));
-      fetchProblem(problem.path)
-        .then((p) => setGroup(p.meta?.group ?? null))
-        .catch(() => {});
+        .then((p) => {
+          if (request === selection.current) setGroup(p.meta?.group ?? null);
+        })
+        .catch(() => {
+          if (request === selection.current) setStatus('Could not refresh the problem group.');
+        });
     },
     [loadSolution, applyPracticeLanguage]
   );
@@ -241,40 +246,36 @@ export default function App() {
   // review schedule drops straight into practising it.
   const handleOpenStudy = useCallback(
     (path: string) => {
-      const found = findProblem(sections, path);
+      const found = problems.get(path);
       if (found) {
-        setStudyPageOpen(false);
+        setPage('editor');
         handleSelectProblem(found);
       } else {
         setStatus('That problem is no longer in the tree.');
       }
     },
-    [sections, handleSelectProblem]
+    [problems, handleSelectProblem]
   );
 
-  // Open a repo path coming from a roadmap link. The link may point at a
-  // specific solution file or at the problem folder itself. Links written
-  // before the write-up migration still say `solution.java`, so a missing file
-  // falls back to the problem's default solution. Returns false when the path
-  // doesn't correspond to a problem in the tree.
   const handleOpenFromDoc = useCallback(
-    async (repoPath: string) => {
-      const isFile = /\.(java|py|js|ts|tsx|jsx|cpp|c|go|md)$/i.test(repoPath);
-      const problemPath = isFile ? repoPath.slice(0, repoPath.lastIndexOf('/')) : repoPath;
-      const found = findProblem(sections, problemPath);
-      if (!found) return false;
-
-      const lang = isFile ? found.languages.find((l) => l.path === repoPath) : undefined;
-      if (lang) await handleSelectProblemFile(found, lang);
-      else await handleSelectProblem(found);
-      setRoadmapOpen(false);
+    (repoPath: string) => {
+      const target = resolveProblemLink(problems, repoPath);
+      if (!target) return false;
+      void handleSelectProblem(target.problem, target.language);
+      setPage('editor');
       setCheatsheetOpen(false);
-      setStudyPageOpen(false);
       setNavOpen(false);
       return true;
     },
-    [sections, handleSelectProblem, handleSelectProblemFile]
+    [problems, handleSelectProblem]
   );
+
+  const openPractice = ({ problem, language: variant }: ProblemTarget) => {
+    if (fileError || activeProblem?.path !== problem.path || (variant && variant.path !== activeSolutionPath)) {
+      void handleSelectProblem(problem, variant);
+    }
+    setPage('practice-editor');
+  };
 
   // Pick the most-due problem from the study set and open it.
   const handleReviewNext = useCallback(() => {
@@ -317,21 +318,23 @@ export default function App() {
   }, [solutionOriginal]);
 
   // Save edits to the currently-open solution file (left pane), overwriting it.
-  const handleSaveSolution = useCallback(async () => {
+  const handleSaveSolution = useCallback(async (code: string) => {
     if (!activeSolutionPath || !activeProblem || savingSolution) return;
+    const request = selection.current;
     setSavingSolution(true);
     setStatus('Saving solution…');
     try {
-      await saveSolution({ path: activeSolutionPath, content: solution });
+      await saveSolution({ path: activeSolutionPath, content: code });
+      if (request !== selection.current) return;
       setSolutionDirty(false);
-      setSolutionOriginal(solution);
+      setSolutionOriginal(code);
       setStatus(`Saved ${activeSolutionPath.split('/').pop()}`);
     } catch (e) {
-      setStatus(`Save failed: ${(e as Error).message}`);
+      if (request === selection.current) setStatus(`Save failed: ${(e as Error).message}`);
     } finally {
       setSavingSolution(false);
     }
-  }, [activeSolutionPath, activeProblem, solution, savingSolution]);
+  }, [activeSolutionPath, activeProblem, savingSolution]);
 
   // Switch the RIGHT (playground) pane language (resets to that language's starter).
   const handleSwitchPracticeLanguage = useCallback(
@@ -344,29 +347,30 @@ export default function App() {
   // Save the playground code as a language-typed solution under the problem.
   // Auto-names the file server-side (solution.<ext> or next solution.v<N>.<ext>),
   // then refreshes the tree and opens the saved file in the left pane.
-  const handleSavePractice = useCallback(async () => {
+  const handleSavePractice = useCallback(async (code: string) => {
     if (!activeProblem || !practiceExt || savingVariant) return;
+    const request = selection.current;
     setSavingVariant(true);
     setStatus('Saving solution…');
     try {
       const { solutionPath } = await savePlaygroundSolution({
         problemPath: activeProblem.path,
         ext: practiceExt,
-        content: practice,
+        content: code,
       });
       const next = await refreshTree();
-      const found = findProblem(next, activeProblem.path);
+      if (request !== selection.current) return;
+      const found = indexProblems(next).get(activeProblem.path);
       if (found) {
         setActiveProblem(found);
       }
-      await loadSolution(solutionPath, practiceExt);
-      setStatus(`Saved ${solutionPath.split('/').pop()}`);
+      if (await loadSolution(solutionPath, practiceExt)) setStatus(`Saved ${solutionPath.split('/').pop()}`);
     } catch (e) {
-      setStatus(`Save failed: ${(e as Error).message}`);
+      if (request === selection.current) setStatus(`Save failed: ${(e as Error).message}`);
     } finally {
       setSavingVariant(false);
     }
-  }, [activeProblem, practiceExt, practice, savingVariant, refreshTree, loadSolution]);
+  }, [activeProblem, practiceExt, savingVariant, refreshTree, loadSolution]);
 
   // Selecting a loose (non-problem) file.
   const handleSelect = useCallback(
@@ -375,7 +379,8 @@ export default function App() {
       setTitle(file.display);
       setActiveProblem(null);
       setGroup(null);
-      applyPracticeLanguage(await loadSolution(file.path, file.ext));
+      const ext = await loadSolution(file.path, file.ext);
+      if (ext) applyPracticeLanguage(ext);
     },
     [loadSolution, applyPracticeLanguage]
   );
@@ -385,7 +390,7 @@ export default function App() {
     async (createdPath: string, kind: 'problem' | 'solution') => {
       const problemPath = kind === 'problem' ? createdPath : createdPath;
       const next = await refreshTree();
-      const found = findProblem(next, problemPath);
+      const found = indexProblems(next).get(problemPath);
       if (found) await handleSelectProblem(found);
     },
     [refreshTree, handleSelectProblem]
@@ -393,10 +398,10 @@ export default function App() {
 
   // Run the code from either pane: 'practice' (right playground) or 'solution' (left).
   const handleRun = useCallback(
-    async (source: 'practice' | 'solution' = 'practice') => {
-      if (running) return;
+    async (source: 'practice' | 'solution', code: string) => {
+      if (running || fileLoading || fileError) return;
+      const request = selection.current;
 
-      const code = source === 'solution' ? solution : practice;
       const lang = source === 'solution' ? language : practiceLang;
       if (lang === 'unknown') {
         setStatus('This language cannot be executed by the sandbox.');
@@ -407,12 +412,14 @@ export default function App() {
       setStatus('Submitting to sandbox…');
 
       const res = await runCode(code, lang, stdin);
+      if (request !== selection.current) return;
       setPracticeResult(res);
 
       // Auto-compare only when running the playground against a same-language solution.
       if (source === 'practice' && language !== 'unknown' && language === practiceLang) {
         setStatus('Comparing against standard solution…');
         const refRes = await runCode(solution, language, stdin);
+        if (request !== selection.current) return;
         setTestOutcome(compareRuns(res, refRes));
       } else {
         setTestOutcome(null);
@@ -421,20 +428,23 @@ export default function App() {
       setStatus(res.ok ? `${res.statusText} · ${res.timeMs ?? '?'}ms` : res.statusText || 'Error');
       setRunning(false);
     },
-    [running, practiceLang, language, practice, stdin, solution]
+    [running, fileLoading, fileError, practiceLang, language, stdin, solution]
   );
 
-  // Global Ctrl/Cmd+R shortcut.
   useEffect(() => {
+    if (!editorVisible) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r') {
+      if (e.key === 'Escape' && page === 'practice-editor' && (!e.defaultPrevented || e.target === document.body)) {
+        setPage('practice');
+      }
+      if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r') {
         e.preventDefault();
-        handleRun();
+        void handleRun('practice', practice);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleRun]);
+  }, [editorVisible, page, handleRun, practice]);
 
   return (
     <div className="h-[100dvh] flex flex-col overflow-hidden">
@@ -442,22 +452,31 @@ export default function App() {
         fileName={title}
         group={group}
         onToggleNav={() => setNavOpen((v) => !v)}
+        inPractice={inPractice}
+        onNavigate={navigate}
+        onCloseEditor={page === 'practice-editor' ? () => setPage('practice') : undefined}
       />
       <main className="flex-1 flex overflow-hidden min-h-0 relative">
-        <FileExplorer
+        {inPractice ? (
+          <ArgoPracticePage
+            problems={problems}
+            treeLoading={treeLoading}
+            treeError={treeError}
+            entries={study.entries}
+            editorPath={page === 'practice-editor' ? activeProblem?.path ?? null : null}
+            onOpen={openPractice}
+          />
+        ) : <FileExplorer
           sections={sections}
           rootName={rootName}
           selectedPath={selectedPath}
-          onSelect={handleSelect}
-          onSelectProblem={handleSelectProblem}
-          onSelectProblemFile={handleSelectProblemFile}
+          onSelect={(file) => { setPage('editor'); void handleSelect(file); }}
+          onSelectProblem={(problem) => { setPage('editor'); void handleSelectProblem(problem); }}
+          onSelectProblemFile={(problem, lang) => { setPage('editor'); void handleSelectProblem(problem, lang); }}
           onCreate={() => setCreateOpen(true)}
           onSync={() => setGithubOpen(true)}
-          onOpenRoadmap={() => {
-            setStudyPageOpen(false);
-            setRoadmapOpen(true);
-          }}
-          roadmapOpen={roadmapOpen}
+          onOpenRoadmap={() => setPage('roadmap')}
+          roadmapOpen={page === 'roadmap'}
           onOpenCheatsheet={() => setCheatsheetOpen(true)}
           cheatsheetOpen={cheatsheetOpen}
           loading={treeLoading}
@@ -468,20 +487,24 @@ export default function App() {
           onOpenStudy={handleOpenStudy}
           onReviewNext={handleReviewNext}
           onRemoveStudy={study.remove}
-          onOpenStudyDashboard={() => setStudyPageOpen(true)}
-        />
-        <div className="flex-1 flex flex-col min-w-0">
-          {roadmapOpen ? (
-            <RoadmapPage onOpenProblem={handleOpenFromDoc} onClose={() => setRoadmapOpen(false)} />
-          ) : studyPageOpen ? (
+          onOpenStudyDashboard={() => setPage('study')}
+        />}
+        <div className={`flex-1 flex-col min-w-0 ${page === 'practice' ? 'hidden' : 'flex'}`}>
+          {page === 'roadmap' ? (
+            <RoadmapPage onOpenProblem={handleOpenFromDoc} onClose={() => setPage('editor')} />
+          ) : page === 'study' ? (
             <StudyDashboard
               entries={study.entries}
               onOpen={handleOpenStudy}
               onRemove={study.remove}
               onReviewNext={handleReviewNext}
-              onClose={() => setStudyPageOpen(false)}
+              onClose={() => setPage('editor')}
             />
-          ) : (
+          ) : fileError ? (
+            <p role="alert" className="p-lg text-error">{fileError} Select the problem again to retry.</p>
+          ) : inPractice && fileLoading ? (
+            <p role="status" className="p-lg text-secondary">Loading {title}...</p>
+          ) : page === 'practice' && !activeProblem ? null : (
             <>
               <div
                 ref={editorRowRef}
@@ -492,6 +515,7 @@ export default function App() {
                   style={{ ['--editor-split' as string]: `${leftPct}%` }}
                 >
                   <SolutionPane
+                    key={activeProblem?.path ?? selectedPath}
                     content={solution}
                     monacoLang={monacoLang}
                     fileName={solutionName}
@@ -502,7 +526,7 @@ export default function App() {
                     }}
                     onReset={handleResetSolution}
                     onSave={handleSaveSolution}
-                    onRun={() => handleRun('solution')}
+                    onRun={(code) => handleRun('solution', code)}
                     runnable={language !== 'unknown'}
                     running={running}
                     canSave={activeProblem != null}
@@ -514,7 +538,7 @@ export default function App() {
                     chatContext={{
                       problemPath: activeProblem?.path ?? null,
                       title,
-                      language,
+                      language: practiceLang === 'unknown' ? language : practiceLang,
                       solution,
                       practice,
                     }}
@@ -540,7 +564,7 @@ export default function App() {
                   onSwitchLanguage={handleSwitchPracticeLanguage}
                   onChange={setPractice}
                   onReset={() => setPractice(STARTER[practiceLang])}
-                  onRun={() => handleRun('practice')}
+                  onRun={(code) => handleRun('practice', code)}
                   onSave={handleSavePractice}
                   runnable={practiceLang !== 'unknown'}
                   running={running}

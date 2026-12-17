@@ -118,6 +118,23 @@ prefer `AZURE_STORAGE_ACCOUNT_URL` + a managed identity (no secrets in config).
 
 ## How to practice
 
+Open **Argo practice** in the top bar or go to `/argo-practice`. Pick a section
+to see its recognition signals, techniques, and problems from the
+[practice roadmap](../Cheatsheets/Interview-Problem-Categories.md). The original
+**Roadmap** still opens the full note.
+
+Click a problem to open the editor beside the list. On small screens the editor
+fills the page. Write your answer in **Playground** and use **AI Chat** to ask
+about the solution or your draft. Choose **Close editor** or press `Esc` to
+return to the same section.
+
+Opening a problem marks it in progress for this visit. To complete it, choose
+**Done** in the solution pane and rate your recall. Argo practice uses the
+existing Study record. A completed problem counts in every section that lists
+it, but only once in the overall progress.
+
+### Run and compare your code
+
 1. Pick a file in the left explorer. Its content loads in the **Standard Solution** pane.
 2. Write a **complete, runnable program** in the **Your Workspace** pane (the starter
    template for each language is a valid program). The sandbox runs whole programs that

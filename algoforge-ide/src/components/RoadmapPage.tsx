@@ -2,39 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import Markdown, { slugify } from './Markdown';
 import { fetchDoc } from '../lib/api';
-
-/** The single note rendered by this page: the practice roadmap. */
-export const ROADMAP_DOC = 'Cheatsheets/Interview-Problem-Categories.md';
+import { ROADMAP_DOC, resolveDocLink } from '../lib/roadmap';
 
 interface RoadmapPageProps {
   /** Open a repo path (solution file or problem folder). False when it isn't in the tree. */
   onOpenProblem: (repoPath: string) => boolean | Promise<boolean>;
   onClose: () => void;
-}
-
-/**
- * Resolve a markdown link against the document that contains it, producing a
- * repo-relative POSIX path. Handles `../`, `./` and percent-encoded segments
- * (the roadmap encodes spaces and parentheses).
- */
-export function resolveDocLink(docPath: string, href: string): string {
-  const withoutFragment = href.split('#')[0].split('?')[0];
-  const segments = docPath.split('/').slice(0, -1);
-  for (const raw of withoutFragment.split('/')) {
-    if (!raw || raw === '.') continue;
-    if (raw === '..') {
-      segments.pop();
-      continue;
-    }
-    let decoded = raw;
-    try {
-      decoded = decodeURIComponent(raw);
-    } catch {
-      // Leave the segment as-is when it isn't valid percent-encoding.
-    }
-    segments.push(decoded);
-  }
-  return segments.join('/');
 }
 
 /** The `## ` headings of the document, used to build the side outline. */

@@ -1,45 +1,74 @@
+import type { MouseEventHandler } from 'react';
 import Icon from './Icon';
+
+export const PRACTICE_PATH = '/argo-practice';
 
 interface TopNavBarProps {
   fileName: string | null;
   group: number | null;
   onToggleNav: () => void;
+  inPractice: boolean;
+  onNavigate: MouseEventHandler<HTMLAnchorElement>;
+  onCloseEditor?: () => void;
 }
 
 export default function TopNavBar({
   fileName,
   group,
   onToggleNav,
+  inPractice,
+  onNavigate,
+  onCloseEditor,
 }: TopNavBarProps) {
   return (
-    <header className="flex justify-between items-center w-full px-md h-12 z-50 bg-background/70 backdrop-blur-xl border-b border-outline-variant shrink-0 safe-top safe-left safe-right">
-      <div className="flex items-center gap-sm md:gap-lg min-w-0">
-        <button
-          onClick={onToggleNav}
-          aria-label="Toggle file explorer"
-          className="md:hidden text-on-surface-variant hover:text-primary shrink-0 -ml-1 p-1"
-        >
+    <header className="flex items-center gap-sm md:gap-lg w-full px-3 md:px-md h-12 z-50 bg-background border-b border-outline-variant shrink-0 safe-top safe-left safe-right">
+      {!inPractice && (
+        <button onClick={onToggleNav} aria-label="Toggle file explorer" className="md:hidden text-on-surface-variant hover:text-primary shrink-0 -ml-1 p-1">
           <Icon name="menu" size={22} />
         </button>
-        <span className="font-headline-md text-headline-md font-semibold text-primary tracking-tight shrink-0">
+      )}
+      <nav aria-label="Workspace" className="flex items-center gap-3 md:gap-5 h-full shrink-0">
+        <a
+          href="/"
+          onClick={onNavigate}
+          aria-current={!inPractice ? 'page' : undefined}
+          className="text-[17px] md:text-headline-md font-semibold tracking-tight text-primary hover:text-white"
+        >
           Playground
-        </span>
-        <nav className="hidden md:flex gap-md items-center">
-          <div className="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
-            <span className="text-primary font-bold truncate max-w-[240px]">
-              {fileName ?? 'Select a file'}
+        </a>
+        <a
+          href={PRACTICE_PATH}
+          onClick={onNavigate}
+          aria-current={inPractice ? 'page' : undefined}
+          className={`flex items-center gap-1.5 h-full pt-0.5 border-b-2 text-body-sm font-semibold transition-colors ${
+            inPractice ? 'border-blue-400 text-secondary' : 'border-transparent text-on-surface-variant hover:text-secondary'
+          }`}
+        >
+          <span aria-hidden="true" className="flex"><Icon name="route" size={18} /></span>
+          Argo practice
+        </a>
+      </nav>
+      {(!inPractice || onCloseEditor) && (
+        <div className="hidden md:flex items-center gap-sm min-w-0 text-body-sm">
+          <span className="text-primary font-semibold truncate">{fileName ?? 'Select a file'}</span>
+          {group != null && (
+            <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-[10px] text-tertiary" title="Problem group">
+              group {group}
             </span>
-            {group != null && (
-              <span
-                className="ml-1 px-1.5 py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-[10px] font-label-caps text-tertiary"
-                title="Problem group"
-              >
-                group {group}
-              </span>
-            )}
-          </div>
-        </nav>
-      </div>
+          )}
+        </div>
+      )}
+      {onCloseEditor && (
+        <button
+          onClick={onCloseEditor}
+          aria-label="Close editor"
+          title="Close editor (Esc)"
+          className="ml-auto flex shrink-0 items-center gap-1.5 px-2 py-1.5 text-sm rounded-lg border border-outline-variant hover:bg-surface-container-high hover:text-white"
+        >
+          <Icon name="close" size={17} />
+          <span className="hidden sm:inline">Close editor</span>
+        </button>
+      )}
     </header>
   );
 }
