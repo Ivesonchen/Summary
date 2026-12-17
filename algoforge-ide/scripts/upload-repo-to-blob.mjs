@@ -113,7 +113,7 @@ async function main() {
   console.log(`Done. Container "${CONTAINER}" now mirrors ${files.length} local files.`);
 }
 
-main().catch((err) => {
+await main().catch((err) => {
   console.error(err.message);
   process.exit(1);
 });
