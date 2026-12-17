@@ -22,11 +22,63 @@ Given linked list: 1->2->3->4->5, and n = 2.
 After removing the second node from the end, the linked list becomes 1->2->3->5.
 ```
 
-## Approach
+## 推荐算法
+
+**固定 n 步间距，找到待删节点的前驱**
+
+从临时头出发，先让快指针领先 n 步。当它停在最后一个节点时，慢指针后面恰好还有 n 个节点，所以只需跳过慢指针的后继。间距无法建立就不要修改原链。
+
+链长为 L。时间 O(L)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若 n 不为正，返回原表头
+快慢指针都从临时头出发
+快指针先走 n 步，若中途走到空位置，返回原表头
+两者同步前进，直到快指针停在最后一个节点
+让慢指针跳过它的直接后继，返回新的表头
+```
+
+## Solution
+
+```java
+class ListNode {
+    int value;
+    ListNode next;
+
+    ListNode(int value) {
+        this.value = value;
+    }
+}
+
+class Solution {
+    public ListNode removeNthFromEnd(ListNode head, int n) {
+        if (n <= 0) return head;
+        ListNode dummy = new ListNode(0);
+        dummy.next = head;
+        ListNode fast = dummy, slow = dummy;
+        for (int i = 0; i < n; i++) {
+            fast = fast.next;
+            if (fast == null) return head;
+        }
+        while (fast.next != null) {
+            fast = fast.next;
+            slow = slow.next;
+        }
+        slow.next = slow.next.next;
+        return dummy.next;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 maintaining 间隔为 n 的 两个node指针 然后 向后同时移动 当头指针撞到尾的时候 slow指针就是该删的位置
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

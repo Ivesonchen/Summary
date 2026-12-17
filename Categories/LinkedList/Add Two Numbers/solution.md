@@ -16,11 +16,68 @@ Input: (2 -> 4 -> 3) + (5 -> 6 -> 4)
 Output: 7 -> 0 -> 8
 ```
 
-## Approach
+## 推荐算法
+
+**低位在前，逐位相加并把进位传向后面**
+
+两条链都是从个位开始，读取顺序正好就是竖式加法的计算顺序。短链用完后视为补零。两条链都用完时也要检查进位，否则 99 加 1 会少一个最高位。
+
+时间 O(max(m, n))，除结果链外额外空间 O(1)。
+
+## 伪代码
+
+```text
+准备一条结果链，进位从 0 开始
+只要任一输入还有数字，或者存在进位：
+    本位和 ← 上一位的进位
+    对每条未用完的链，加上当前数字并向后移动
+    把本位和的个位追加到结果末尾
+    本位和除以 10 的整数部分留给下一位
+返回结果链的第一个数字
+```
+
+## Solution
+
+```java
+class ListNode {
+    int value;
+    ListNode next;
+
+    ListNode(int value) {
+        this.value = value;
+    }
+}
+
+class Solution {
+    public ListNode addTwoNumbers(ListNode l1, ListNode l2) {
+        ListNode dummy = new ListNode(0), tail = dummy;
+        int carry = 0;
+        while (l1 != null || l2 != null || carry != 0) {
+            int sum = carry;
+            if (l1 != null) {
+                sum += l1.value;
+                l1 = l1.next;
+            }
+            if (l2 != null) {
+                sum += l2.value;
+                l2 = l2.next;
+            }
+            tail.next = new ListNode(sum % 10);
+            tail = tail.next;
+            carry = sum / 10;
+        }
+        return dummy.next;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 这个是往 l1 上累加
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

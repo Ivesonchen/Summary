@@ -17,7 +17,56 @@ Implement next permutation, which rearranges numbers into the lexicographically 
 
 - 1,1,5 → 1,5,1
 
-## Approach
+## 推荐算法
+
+**找出最靠右的上升位置，换入刚好更大的数并反转后缀**
+
+从右往左遇到的最长非递增后缀已经是这些数的最大排列。要让整个排列只增大一点，就在后缀前一位换入严格大于它的最小值。交换后后缀仍非递增，反转就能得到最小后缀。全数组非递增时直接反转回起点。
+
+时间 O(n)，在原数组上交换，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若数组不足两个数，原样返回
+从倒数第二位向左找第一个满足 A[i] < A[i + 1] 的位置 i
+若找到了 i：
+	从末尾向前找第一个严格大于 A[i] 的数
+	交换它与 A[i]
+从 i + 1 到末尾，左右两端向中间移动并逐对交换
+	若没有找到 i，此时 i = −1，反转范围就是整个数组
+返回改好的原数组
+```
+
+## Solution
+
+```java
+class Solution {
+	public int[] nextPermutation(int[] num) {
+		if (num.length < 2) return num;
+		int i = num.length - 2;
+		while (i >= 0 && num[i] >= num[i + 1]) i--;
+		if (i >= 0) {
+			int j = num.length - 1;
+			while (num[j] <= num[i]) j--;
+			swap(num, i, j);
+		}
+		int left = i + 1, right = num.length - 1;
+		while (left < right) swap(num, left++, right--);
+		return num;
+	}
+
+	private void swap(int[] a, int i, int j) {
+		int tmp = a[i];
+		a[i] = a[j];
+		a[j] = tmp;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
     1　　2　　7　　4　　3　　1
@@ -36,7 +85,7 @@ Implement next permutation, which rearranges numbers into the lexicographically 
     1　　3　　1　　2　　4　　7
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

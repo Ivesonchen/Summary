@@ -35,14 +35,70 @@ space: O(n!)
 - 注意1: 每个level dfs 里面, for loop 里会有 end condition: 就不必要dfs下去了.
 - 注意2: Backtracking在success case && dfs case 后都要做, 因为backtrack 是为了之前上一层dfs.
 
-## Approach
+## 推荐算法
+
+**按非降顺序选正整数，选完仍从当前下标开始**
+
+每层决定再用哪个候选数补足差额。选了下标 i 后继续从 i 搜索，既能重复用它，又不会把 2、3 和 3、2 当成不同组合。排序后遇到大于差额的数就能停止。这种无限复用的搜索要求候选数为正，否则差额可能永远不减。
+
+设 n 为候选数个数，D 为目标值除以最小候选数的下取整，P 为访问的前缀数，S 为答案中的元素总数。候选值互异时，时间 O(n log(n+1)+P+S)，副本、路径和递归栈占 O(n+D) 额外空间，输出占 O(S) 空间。
+
+## 伪代码
+
+```text
+若候选数组缺失、为空或目标不为正，返回空列表
+将副本排序，若有非正候选数则报错
+从下标 0 和完整目标开始凑数
+凑数(起点, 差额)：
+    若差额为 0，保存路径副本并返回
+    从起点往后选下标 i，遇到大于差额的数就结束本层
+        追加候选值 x，调用凑数(i, 差额−x)
+        移除路径末尾的 x，再试下一个候选
+返回所有组合
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<List<Integer>> combinationSum(int[] candidates, int target) {
+        List<List<Integer>> result = new ArrayList<>();
+        if (candidates == null || candidates.length == 0 || target <= 0) return result;
+        int[] a = candidates.clone();
+        Arrays.sort(a);
+        if (a[0] <= 0) throw new IllegalArgumentException("Candidates must be positive");
+        search(a, 0, target, new ArrayList<>(), result);
+        return result;
+    }
+
+    private void search(int[] a, int start, int remaining, List<Integer> path,
+                        List<List<Integer>> result) {
+        if (remaining == 0) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = start; i < a.length; i++) {
+            if (a[i] > remaining) break;
+            path.add(a[i]);
+            search(a, i, remaining - a[i], path, result);
+            path.remove(path.size() - 1);
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 - one item can be picked for multiple times:
 - use dfs, for loop to aggregate candidates
 - do target - val to track, and when target == 0, that’s a solution
 - dfs(curr index i), instead of (i + 1): allows reuse of item
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

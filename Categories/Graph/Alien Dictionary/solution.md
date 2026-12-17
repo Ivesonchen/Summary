@@ -56,7 +56,83 @@ The order is invalid, so return "".
 
 - https://github.com/grandyang/leetcode/issues/269
 
-## Approach
+## 推荐算法
+
+**从相邻单词的首个不同字母建边，再做拓扑排序**
+
+两个单词的先后只由第一个不同的位置决定，不能拿后面的字符继续推断。如果没有不同位置，长词排在自己的前缀之前就无解。把出现过的字母都登记为顶点，包括没有约束的字母。重复推导的同一条边只计算一次入度。
+
+总字符数为 S，字母表大小 A = 26。相邻比较总时间 O(S)，用邻接矩阵做拓扑排序需 O(A²)，总时间 O(S+A²)，额外空间 O(A²)，结果长至多 A。
+
+## 伪代码
+
+```text
+若词表缺失或为空，返回空串；否则登记出现过的所有字母
+依次比较每对相邻词，跳过相同前缀：
+    若一个词已结束，前词更长则返回空串，否则继续下一对
+    令首个不同字母为 u、v；若尚无 u 到 v 的边，建边并增加 v 的入度
+把出现过且入度为 0 的字母入队
+当队列不空：
+    取出字母 u 并写入结果
+    对每条从 u 到 v 的边，将 v 的入度减 1，变成 0 时入队
+若写完了全部已登记字母，返回结果，否则有环，返回空串
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public String alienOrder(String[] words) {
+        if (words == null || words.length == 0) return "";
+        boolean[] present = new boolean[26];
+        boolean[][] edge = new boolean[26][26];
+        int[] degree = new int[26];
+        int count = 0;
+        for (String word : words) {
+            for (int i = 0; i < word.length(); i++) {
+                int c = word.charAt(i) - 'a';
+                if (!present[c]) {
+                    present[c] = true;
+                    count++;
+                }
+            }
+        }
+        for (int i = 1; i < words.length; i++) {
+            String a = words[i - 1], b = words[i];
+            int j = 0, limit = Math.min(a.length(), b.length());
+            while (j < limit && a.charAt(j) == b.charAt(j)) j++;
+            if (j == limit) {
+                if (a.length() > b.length()) return "";
+                continue;
+            }
+            int u = a.charAt(j) - 'a', v = b.charAt(j) - 'a';
+            if (!edge[u][v]) {
+                edge[u][v] = true;
+                degree[v]++;
+            }
+        }
+        Queue<Integer> ready = new ArrayDeque<>();
+        for (int i = 0; i < 26; i++) {
+            if (present[i] && degree[i] == 0) ready.add(i);
+        }
+        StringBuilder order = new StringBuilder();
+        while (!ready.isEmpty()) {
+            int u = ready.remove();
+            order.append((char) ('a' + u));
+            for (int v = 0; v < 26; v++) {
+                if (edge[u][v] && --degree[v] == 0) ready.add(v);
+            }
+        }
+        return order.length() == count ? order.toString() : "";
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 这道题让给了一些按“字母顺序”排列的单词，但是这个字母顺序不是我们熟知的顺序，而是另类的顺序，让根据这些“有序”的单词来找出新的字母顺序， 这实际上是一道有向图遍历的问题，跟之前的那两道 Course Schedule II 和 Course Schedule 的解法很类似， 我们先来看 BFS 的解法，需要一个 TreeSet 来保存可以推测出来的顺序关系，比如题目中给的例子1，可以推出的顺序关系有：
 
@@ -74,7 +150,7 @@ The order is invalid, so return "".
     看结果 res 和 ch 中的元素个数是否相同，若不相同则说明可能有环存在，返回空字符串
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

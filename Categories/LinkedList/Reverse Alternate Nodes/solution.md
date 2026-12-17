@@ -20,7 +20,60 @@ Input List:    1 -> 2 -> 3 -> 4 -> 5
 Output List: 1 -> 3 -> 5 -> 4 -> 2
 ```
 
+## 推荐算法
+
+**保留奇数位，倒序收集偶数位**
+
+题目只要求反转第 2、4、6 等位置的节点。沿原链表保留奇数位，把每个新遇到的偶数位插到另一条链的最前端。最后接一次就能得到所需顺序。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若链表为空，返回空
+停在第一个奇数位，偶数链先置空
+只要当前奇数位后面还有节点：
+    摘下它后面的偶数位，原链跳过这个节点
+    把摘下的节点接到偶数链最前面
+    若没有下一个奇数位就停止，否则移到下一个奇数位
+将反转后的偶数链接到最后一个奇数位，返回原表头
+```
+
 ## Solution
+
+```java
+class ListNode {
+    int value;
+    ListNode next;
+
+    ListNode(int value) {
+        this.value = value;
+    }
+}
+
+class Solution {
+    public ListNode reverseAlternate(ListNode head) {
+        if (head == null) return null;
+        ListNode odd = head;
+        ListNode reversed = null;
+        while (odd.next != null) {
+            ListNode even = odd.next;
+            odd.next = even.next;
+            even.next = reversed;
+            reversed = even;
+            if (odd.next == null) break;
+            odd = odd.next;
+        }
+        odd.next = reversed;
+        return head;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

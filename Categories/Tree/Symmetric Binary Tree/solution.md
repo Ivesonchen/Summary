@@ -34,7 +34,50 @@ Given a binary tree, check whether it is a mirror of itself (i.e., symmetric aro
 - Tags Expand
 - Binary Tree
 
+## 推荐算法
+
+**从根的两侧成对比较镜像位置**
+
+镜面对称要求值相同，空位也要对应。左边的左孩子和右边的右孩子在外侧，另外两个孩子在内侧。两对都互为镜像，当前这对节点才对称。
+
+时间 O(n)，递归栈空间 O(h)，h 是树高。
+
+## 伪代码
+
+```text
+若根为空，返回真，否则判断根的左右子树是否互为镜像
+判断镜像(a, b)：
+    若有一侧为空，只有两侧都为空才返回真
+    若两个节点的值不同，返回假
+    先比较 a 的左子树和 b 的右子树，若不对称就返回假
+    返回 a 的右子树和 b 的左子树的镜像判断结果
+```
+
 ## Solution
+
+```java
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public boolean isSymmetric(TreeNode root) {
+		return root == null || mirror(root.left, root.right);
+	}
+
+	private boolean mirror(TreeNode a, TreeNode b) {
+		if (a == null || b == null) return a == b;
+		if (a.key != b.key) return false;
+		return mirror(a.left, b.right) && mirror(a.right, b.left);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

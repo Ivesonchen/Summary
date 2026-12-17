@@ -29,11 +29,70 @@ Return the arm length of the largest X shape.
 
 - the largest X of 1s has arm length 2.
 
-## Approach
+## 推荐算法
+
+**沿四个对角方向累计连续的 1**
+
+每个方向的长度都从中心算起。若当前格为 1，向左上的长度就是左上邻格在同方向的长度加一，另外三向同理。遇到 0 或越界时长度为 0。上方的两张表从上往下填，下方的两张表从下往上填，保证依赖的相邻行已算好。四个长度中的最小值才是等长 X 的臂长。
+
+对 m 行 n 列的矩阵，时间 O(mn)，额外空间 O(mn)。
+
+## 伪代码
+
+```text
+空矩阵返回 0；四张方向表初值为 0，外圈补 0
+从上往下逐行访问所有值为 1 的格子：
+    左上长度 ← 左上邻格的左上长度 + 1
+    右上长度 ← 右上邻格的右上长度 + 1
+最长臂长 ← 0
+从下往上逐行访问所有值为 1 的格子：
+    左下长度 ← 左下邻格的左下长度 + 1
+    右下长度 ← 右下邻格的右下长度 + 1
+    取本格四个方向长度的最小值，尝试更新最长臂长
+返回最长臂长
+```
+
+## Solution
+
+```java
+class Solution {
+	public int largest(int[][] matrix) {
+		if (matrix.length == 0 || matrix[0].length == 0) return 0;
+		int m = matrix.length, n = matrix[0].length;
+		int[][] nw = new int[m + 2][n + 2];
+		int[][] ne = new int[m + 2][n + 2];
+		int[][] sw = new int[m + 2][n + 2];
+		int[][] se = new int[m + 2][n + 2];
+		for (int i = 1; i <= m; i++) {
+			for (int j = 1; j <= n; j++) {
+				if (matrix[i - 1][j - 1] == 0) continue;
+				nw[i][j] = nw[i - 1][j - 1] + 1;
+				ne[i][j] = ne[i - 1][j + 1] + 1;
+			}
+		}
+		int best = 0;
+		for (int i = m; i >= 1; i--) {
+			for (int j = 1; j <= n; j++) {
+				if (matrix[i - 1][j - 1] == 0) continue;
+				sw[i][j] = sw[i + 1][j - 1] + 1;
+				se[i][j] = se[i + 1][j + 1] + 1;
+				int upper = Math.min(nw[i][j], ne[i][j]);
+				int lower = Math.min(sw[i][j], se[i][j]);
+				best = Math.max(best, Math.min(upper, lower));
+			}
+		}
+		return best;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 similar to Longest Cross Of 1s
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

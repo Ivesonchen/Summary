@@ -13,7 +13,45 @@
 - 记录每天最小值Min是多少. O(n)
 - 每天都算和当下的Min买卖，profit最大多少.
 
+## 推荐算法
+
+**枚举唯一的卖出日，记录此前最低买价**
+
+假设今天卖出，最好在今天之前价格最低时买入。先用旧的最低价算利润，再把今天的价格纳入最低价，就不会把卖出日选在买入日之前。允许不交易，所以一直下跌时答案为零。
+
+时间 O(n)，额外空间 O(1)。先按 long 做差，再检查最大利润能否用 int 表示。
+
+## 伪代码
+
+```text
+如果不足两天，返回 0
+最低买价 ← 第一天的价格，最大利润 ← 0
+从第二天开始逐日查看：
+    用 今日价格 − 最低买价 更新最大利润
+    如果今日价格更低，用它替换最低买价
+返回最大利润
+```
+
 ## Solution
+
+```java
+class Solution {
+    public int maxProfit(int[] prices) {
+        if (prices.length < 2) return 0;
+        int lowest = prices[0];
+        long best = 0;
+        for (int i = 1; i < prices.length; i++) {
+            best = Math.max(best, (long) prices[i] - lowest);
+            lowest = Math.min(lowest, prices[i]);
+        }
+        return Math.toIntExact(best);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

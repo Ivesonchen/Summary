@@ -22,7 +22,64 @@ and x = 0, y = 2,
 
 Return 6.
 
+## 推荐算法
+
+**利用黑色区域连通的条件，分四次二分找边界**
+
+从一个黑点沿上下左右走到另一个黑点，不可能跳过中间的整行或整列。因此有黑点的行连续，有黑点的列也连续。以已知黑点为界，向上、向左找首个有黑点的位置，向下、向右找黑色范围结束后的第一个位置。
+
+m 行、n 列，每次判定扫描一行或一列，时间 O(n log(m + 1) + m log(n + 1))，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若图像为空，返回 0
+检查一行或一列时，只要发现像素 1 就判为有黑点
+在第 0 至 x 行找首个有黑点的行 top，在第 0 至 y 列找首个有黑点的列 left
+从 x + 1 行、y + 1 列分别找首个全白行 bottom、全白列 right
+	找不到全白行或列时，边界分别取行数或列数
+每次找首个满足条件的位置时，反复二分到两界重合：
+	若中点满足条件，把右界收至中点；否则移到中点右边继续找
+返回 (bottom − top) × (right − left)，若超出 int 则报告溢出
+```
+
 ## Solution
+
+```java
+import java.util.function.IntPredicate;
+
+class Solution {
+	public int minArea(int[][] image, int x, int y) {
+		if (image.length == 0 || image[0].length == 0) return 0;
+		IntPredicate blackRow = r -> {
+			for (int pixel : image[r]) if (pixel == 1) return true;
+			return false;
+		};
+		IntPredicate blackColumn = c -> {
+			for (int[] row : image) if (row[c] == 1) return true;
+			return false;
+		};
+		int top = first(0, x, blackRow);
+		int left = first(0, y, blackColumn);
+		int bottom = first(x + 1, image.length, blackRow.negate());
+		int right = first(y + 1, image[0].length, blackColumn.negate());
+		return Math.multiplyExact(bottom - top, right - left);
+	}
+
+	private int first(int lo, int hi, IntPredicate matches) {
+		while (lo < hi) {
+			int mid = lo + (hi - lo) / 2;
+			if (matches.test(mid)) hi = mid;
+			else lo = mid + 1;
+		}
+		return lo;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

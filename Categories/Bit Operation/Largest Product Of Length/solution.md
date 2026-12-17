@@ -24,7 +24,52 @@ dictionary = [“abcde”, “abcd”, “ade”, “xy”], the largest product
 
 - https://github.com/grandyang/leetcode/issues/318 https://leetcode.com/problems/maximum-product-of-word-lengths/discuss/76959/JAVA-Easy-Version-To-Understand!!!!!!!!!!!!!!!!!
 
-## Approach
+## 推荐算法
+
+**用字母集合的位掩码筛选不相交的单词对**
+
+一个单词内部同一字母出现几次并不影响能否配对。先把出现过的字母压缩成 26 个标记。若两个掩码按位与为零，就没有共享字母，这时才比较原始长度的乘积。
+
+设总字符数为 L，单词数为 n。时间 O(L + n²)，额外空间 O(n)。
+
+## 伪代码
+
+```text
+为每个单词准备一个初始为 0 的掩码
+逐个扫描其字母，将对应的位设为 1
+最佳乘积先设为 0，依次考虑每对不同下标 i、j：
+    如果两个掩码按位与不为零，跳过这对词
+    否则用两个词的原始长度之积更新最佳值
+返回最佳值，没有合格配对时仍为 0
+```
+
+## Solution
+
+```java
+class Solution {
+    public int largestProduct(String[] dict) {
+        int[] mask = new int[dict.length];
+        for (int i = 0; i < dict.length; i++) {
+            for (int j = 0; j < dict[i].length(); j++) {
+                mask[i] |= 1 << (dict[i].charAt(j) - 'a');
+            }
+        }
+        int best = 0;
+        for (int i = 0; i < dict.length; i++) {
+            for (int j = i + 1; j < dict.length; j++) {
+                if ((mask[i] & mask[j]) == 0) {
+                    best = Math.max(best, dict[i].length() * dict[j].length());
+                }
+            }
+        }
+        return best;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 这道题给我们了一个单词数组，让我们求两个没有相同字母的单词的长度之积的最大值。
 
@@ -37,7 +82,7 @@ dictionary = [“abcde”, “abcd”, “ade”, “xy”], the largest product
   两个单词没有共同字母的条件是这两个int数想与为0，用这个判断方法可以通过OJ，
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

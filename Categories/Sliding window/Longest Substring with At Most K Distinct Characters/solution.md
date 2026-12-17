@@ -18,13 +18,64 @@ Given a string s, find the length of the longest substring T that contains at mo
 - Tags Expand
 - String Two Pointers LintCode Copyright Hash Table
 
-## Approach
+## 推荐算法
+
+**按字符计数，种类超过 k 时再收缩**
+
+频次表只保留窗口内仍有的字符，表的大小就是种类数。每次向右加入一个字符，若种类太多，就从左边逐个移走，直到恢复合法。此时左端尽可能靠前，得到以当前字符结尾的最长合法子串。少于 k 种也能更新答案。
+
+设串长为 n，不同码点数为 d，k 为正。每个码点至多进出各一次，时间平均 O(n)，额外空间 O(min(d, k + 1))。
+
+## 伪代码
+
+```text
+若输入为 null 或 k 不为正，返回 0
+从空窗口和空频次表开始，最长长度 ← 0
+向右逐个加入码点，增加该字符的次数和窗口长度：
+    当表中有超过 k 种字符时：
+        从窗口左边移走一个码点，窗口长度减一
+        把移走字符的次数减一，减到零就删掉这个键
+    用当前窗口的码点数更新最长长度
+返回最长长度
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public int lengthOfLongestSubstringKDistinct(String input, int k) {
+        if (input == null || k <= 0) return 0;
+        Map<Integer, Integer> counts = new HashMap<>();
+        int left = 0, size = 0, best = 0;
+        for (int right = 0; right < input.length(); ) {
+            int c = input.codePointAt(right);
+            right += Character.charCount(c);
+            counts.merge(c, 1, Integer::sum);
+            size++;
+            while (counts.size() > k) {
+                int out = input.codePointAt(left);
+                left += Character.charCount(out);
+                size--;
+                if (counts.merge(out, -1, Integer::sum) == 0) counts.remove(out);
+            }
+            best = Math.max(best, size);
+        }
+        return best;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 Better coding way    k 可以换成 2
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public int lengthOfLongestSubstringKDistinct(String input, int k) {

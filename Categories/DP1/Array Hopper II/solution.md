@@ -27,7 +27,49 @@ Determine the minimum number of jumps you need to reach the end of array. If you
 {2, 1, 1, 0, 2}, you are not able to reach the end of array, return -1 in this case.
 ```
 
-## Approach
+## 推荐算法
+
+**按跳数分层，扫描到本层右界才增加跳数**
+
+至多跳 t 次能到达的下标构成连续前缀，0 次时只到起点。扫描本层所有可达位置，取各自能跳到的最远下标，就得到下一层的右界。第一次覆盖末下标时的层数就是最少跳数。若右界不再前进，终点不可达。末下标无须再起跳，单元素数组答案为 0。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+跳数、本层右界、下一层右界都设为 0
+从下标 0 扫描到倒数第二个位置 i：
+    用 i + array[i] 更新下一层右界的最大值
+    如果 i 到达本层右界：
+        若下一层右界没有前进，返回 −1
+        跳数加一，把本层右界换成下一层右界
+返回跳数
+```
+
+## Solution
+
+```java
+class Solution {
+	public int minJump(int[] array) {
+		int jumps = 0;
+		long end = 0, nextEnd = 0;
+		for (int i = 0; i < array.length - 1; i++) {
+			nextEnd = Math.max(nextEnd, (long) i + array[i]);
+			if (i == end) {
+				if (nextEnd == end) return -1;
+				jumps++;
+				end = nextEnd;
+			}
+		}
+		return jumps;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 dp O(n ^ 2)
 
@@ -37,7 +79,7 @@ dp[i] 代表 可以到达位置i的 最小步骤
 
 注意edge case的处理
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

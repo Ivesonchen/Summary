@@ -19,7 +19,48 @@ Determine what is the minimum number of replacements needed.
 
 - "abaab", the minimum number of replacements needed is 1 (replace the first 'b' with 'a' so that the string becomes "aaaab").
 
-## Approach
+## 推荐算法
+
+**移动分界点，统计左右两边放错的字符**
+
+目标串由一段 a 和一段 b 组成，任一段都可以为空。固定分界点后，左边的 b 和右边的 a 必须替换，其他字符都能保留。起初整个串在右边，代价就是 a 的总数。分界点每向右移一步，只改变刚跨过的字符的归属，所以只需调整一次计数。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+统计串中 a 的个数，作为分界点在最左端时的替换次数
+最少次数 ← 当前替换次数
+从左到右把每个字符移到分界点左侧：
+    若是 a，当前替换次数减一
+    若是 b，当前替换次数加一
+    用当前替换次数更新最少次数
+返回最少次数
+```
+
+## Solution
+
+```java
+class Solution {
+	public int minReplacements(String input) {
+		int changes = 0;
+		for (int i = 0; i < input.length(); i++) {
+			if (input.charAt(i) == 'a') changes++;
+		}
+		int best = changes;
+		for (int i = 0; i < input.length(); i++) {
+			changes += input.charAt(i) == 'a' ? -1 : 1;
+			best = Math.min(best, changes);
+		}
+		return best;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 DP: DP1[len] DP2[len]
@@ -31,7 +72,7 @@ DP: DP1[len] DP2[len]
 最后算从0~len-1 , 哪里DP1[i] + DP2[i + 1] 的值最低.
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

@@ -58,11 +58,84 @@ the border view = [1, 2, 4, 6, 5, 3]
 In this case, the left border contains [1, 2, 4, 6].
 ```
 
-## Approach
+## 推荐算法
+
+**依次收集根、左边界、全部叶子和倒序的右边界**
+
+根只记一次。左边界从根的左孩子出发，若根缺左孩子就跳过这段，不能从根转到右边补。进入左子树后才允许缺左走右，右边界同理。两段边界都跳过叶子，叶子统一从左到右记录，不会重复同一节点。
+
+时间 O(n)，递归栈空间 O(h)，结果占 O(b)。h 是树高，b 是边界节点数。
+
+## 伪代码
+
+```text
+若树为空，返回空列表，否则先记录根
+从根的左孩子开始，只要当前节点存在且不是叶子：
+    记录当前值，然后优先走左孩子，没有时走右孩子
+分别遍历根的左、右子树，遇叶子就记录，内部节点先遍历左边再遍历右边
+收集右边界(节点)：
+    若为空或为叶子，直接返回
+    优先递归到右孩子，没有右孩子才递归到左孩子
+    从孩子返回后再记录当前值
+从根的右孩子收集右边界，返回记录的列表
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public List<Integer> borderView(TreeNode root) {
+		List<Integer> border = new ArrayList<>();
+		if (root == null) return border;
+		border.add(root.key);
+		TreeNode node = root.left;
+		while (node != null && !leaf(node)) {
+			border.add(node.key);
+			node = node.left != null ? node.left : node.right;
+		}
+		leaves(root.left, border);
+		leaves(root.right, border);
+		rightBoundary(root.right, border);
+		return border;
+	}
+
+	private boolean leaf(TreeNode node) {
+		return node.left == null && node.right == null;
+	}
+
+	private void leaves(TreeNode node, List<Integer> border) {
+		if (node == null) return;
+		if (leaf(node)) {
+			border.add(node.key);
+			return;
+		}
+		leaves(node.left, border);
+		leaves(node.right, border);
+	}
+
+	private void rightBoundary(TreeNode node, List<Integer> border) {
+		if (node == null || leaf(node)) return;
+		rightBoundary(node.right != null ? node.right : node.left, border);
+		border.add(node.key);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 muti DFS
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

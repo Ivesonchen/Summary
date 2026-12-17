@@ -40,13 +40,72 @@ The sequence [1, 2, 3, #, #, 4] represents the following binary tree:
     4
 ```
 
-## Approach
+## 推荐算法
+
+**按正常层序入队，交替反转每层的输出**
+
+按题例，根的下一层输出 3、8，再下一层输出 11、4、1。把根记作第 0 层，只反转偶数层的值。入队顺序始终是左、右，改变本层的读法不会打乱下一层。所有值接成一个列表。
+
+时间 O(n)，每层至多反转一次。队列和本层列表共占 O(w) 辅助空间，输出占 O(n)，w 是最大层宽。
+
+## 伪代码
+
+```text
+若树为空，返回空列表
+根入队，层号 ← 0，结果 ← 空列表
+队列非空时：
+    记下队长，按这个数量出队，将键依次写入本层列表
+    每次出队时，按左、右顺序把存在的孩子加入队尾
+    若层号为偶数，反转本层列表
+    把本层的所有键依次追加到结果，层号加一
+返回结果
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public List<Integer> zigZag(TreeNode root) {
+		List<Integer> result = new ArrayList<>();
+		if (root == null) return result;
+		Queue<TreeNode> queue = new ArrayDeque<>();
+		queue.add(root);
+		int depth = 0;
+		while (!queue.isEmpty()) {
+			int size = queue.size();
+			List<Integer> level = new ArrayList<>(size);
+			for (int i = 0; i < size; i++) {
+				TreeNode node = queue.remove();
+				level.add(node.key);
+				if (node.left != null) queue.add(node.left);
+				if (node.right != null) queue.add(node.right);
+			}
+			if (depth % 2 == 0) Collections.reverse(level);
+			result.addAll(level);
+			depth++;
+		}
+		return result;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 有点蠢   逻辑很难捋清楚
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

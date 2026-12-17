@@ -23,7 +23,72 @@ Find all occurrence of anagrams of a given string s in a given string l. Return 
     since the substring with length 2 starting from index 0/3 are all anagrams of "ab" ("ab", "ba").
 ```
 
-## Approach
+## 推荐算法
+
+**固定窗口长度，跟踪还缺多少个字符**
+
+按方法签名，s 是正文，p 是模式。对 p 中的每个码点，差额等于所需次数减去窗口次数，负数表示多余。只统计尚缺的份数。连续窗口与 p 等长且不缺字符时，次数一定完全相同。每次只滑过一个字符，重叠的匹配也能找到。
+
+正文和模式长度为 n、m，模式有 d 种字符，命中 r 次。时间平均 O(n + m)，额外空间 O(d)，结果空间 O(r)。
+
+## 伪代码
+
+```text
+若模式为空或正文比模式短，返回空列表
+差额 ← 模式的字符频次，缺少数 ← 模式的码点数 m
+从正文左端的空窗口开始，逐个码点向右扩展：
+    若新字符属于模式：
+        若差额为正，缺少数减一
+        把新字符的差额减一
+    若窗口超过 m 个码点：
+        移走最左字符，左端越过这个码点
+        若移走的字符属于模式，把它的差额加一，加完为正则缺少数加一
+    若窗口恰有 m 个码点且缺少数为零，记下左端的 Java 下标
+返回所有记录的下标
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<Integer> findAnagrams(String s, String p) {
+        List<Integer> starts = new ArrayList<>();
+        if (p.isEmpty() || s.length() < p.length()) return starts;
+        Map<Integer, Integer> need = new HashMap<>();
+        p.codePoints().forEach(c -> need.merge(c, 1, Integer::sum));
+        int m = p.codePointCount(0, p.length());
+        int missing = m, size = 0, left = 0;
+        for (int right = 0; right < s.length(); ) {
+            int c = s.codePointAt(right);
+            right += Character.charCount(c);
+            size++;
+            if (need.containsKey(c)) {
+                int before = need.get(c);
+                if (before > 0) missing--;
+                need.put(c, before - 1);
+            }
+            if (size > m) {
+                int out = s.codePointAt(left);
+                left += Character.charCount(out);
+                size--;
+                if (need.containsKey(out)) {
+                    int after = need.get(out) + 1;
+                    need.put(out, after);
+                    if (after > 0) missing++;
+                }
+            }
+            if (size == m && missing == 0) starts.add(left);
+        }
+        return starts;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 #### HashTable
 - count character apperance 就想到hashtable
@@ -40,7 +105,7 @@ Find all occurrence of anagrams of a given string s in a given string l. Return 
     Overall O(n)
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

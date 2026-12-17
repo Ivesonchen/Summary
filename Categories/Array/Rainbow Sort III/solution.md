@@ -25,11 +25,51 @@ Given an array of balls with k different colors denoted by numbers 1- k, sort th
   k << logn.
 ```
 
-## Approach
+## 推荐算法
+
+**用 k 个计数器记录颜色，再按编号写回**
+
+颜色编号从 1 到 k，而且 k 很小。每种颜色只需记录出现了几次，无须比较两个球。让编号 c 对应下标 c − 1，按编号依次写回相应数量，没出现的颜色自然跳过。
+
+时间 O(n + k)，计数数组占 O(k) 额外空间，结果写回原数组。
+
+## 伪代码
+
+```text
+为颜色 1 到 k 各准备一个初值为 0 的计数器
+遍历所有球，把对应颜色的计数加一
+写入位置 ← 0
+按从小到大的顺序枚举颜色 c：
+    重复该颜色的出现次数：
+        在写入位置放入 c，写入位置加一
+返回原数组
+```
+
+## Solution
+
+```java
+class Solution {
+    public int[] rainbowSortIII(int[] array, int k) {
+        int[] count = new int[k];
+        for (int color : array) count[color - 1]++;
+        int write = 0;
+        for (int i = 0; i < k; i++) {
+            for (int copies = count[i]; copies > 0; copies--) {
+                array[write++] = i + 1;
+            }
+        }
+        return array;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Two pass,  count sort. 用一个数组来计算 array 中出现的所有次数 然后利用这些计数 重新生成一个 所要求的的 array O(n) O(k)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

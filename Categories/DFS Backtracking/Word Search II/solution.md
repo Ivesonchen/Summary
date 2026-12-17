@@ -23,7 +23,83 @@ board = [["o","a","a","n"],
 words = ["oath","pea","eat","rain"] -> ["oath","eat"]
 ```
 
+## 推荐算法
+
+**用前缀树合并词典，在棋盘上沿可行前缀回溯**
+
+多个单词可能有相同开头。走一格就沿前缀树下降一层，找不到对应的子节点就可以停止。格子只在当前路径中禁用，返回时要恢复。找到单词后则永久清空它的终点标记，避免多条路径重复报告同一词，同时保留子节点以便继续找更长的词。
+
+设词典字符总数为 S，最长词长为 L，找到 U 个不同单词。时间上界 O(S+mn·3^L)，前缀树和调用栈占 O(S+L) 额外空间，输出存放 O(U) 个原词引用。
+
+## 伪代码
+
+```text
+把词典中的每个词插入前缀树，在末节点保存这个词
+依次从每个格子和树根出发搜索
+搜索(格子, 当前节点)：
+    若越界、格子已被占用，或没有对应字母的子节点，返回
+    沿格子上的字母走到子节点
+    若该节点存有完整单词，把它加入答案并清空该单词标记
+    暂存原字母，把格子改为占用标记
+    带着子节点，分别搜索上下左右四个邻格
+    把原字母写回格子
+返回找到的不同单词
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    private static class Node {
+        Node[] children = new Node[26];
+        String word;
+    }
+
+    public List<String> findWords(char[][] board, String[] words) {
+        Node root = new Node();
+        for (String word : words) {
+            Node p = root;
+            for (int i = 0; i < word.length(); i++) {
+                int index = word.charAt(i) - 'a';
+                if (p.children[index] == null) p.children[index] = new Node();
+                p = p.children[index];
+            }
+            p.word = word;
+        }
+        List<String> result = new ArrayList<>();
+        for (int r = 0; r < board.length; r++) {
+            for (int c = 0; c < board[r].length; c++) {
+                search(board, r, c, root, result);
+            }
+        }
+        return result;
+    }
+
+    private void search(char[][] board, int r, int c, Node parent, List<String> result) {
+        if (r < 0 || r >= board.length || c < 0 || c >= board[r].length) return;
+        char ch = board[r][c];
+        if (ch < 'a' || ch > 'z') return;
+        Node next = parent.children[ch - 'a'];
+        if (next == null) return;
+        if (next.word != null) {
+            result.add(next.word);
+            next.word = null;
+        }
+        board[r][c] = '#';
+        search(board, r - 1, c, next, result);
+        search(board, r + 1, c, next, result);
+        search(board, r, c - 1, next, result);
+        search(board, r, c + 1, next, result);
+        board[r][c] = ch;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

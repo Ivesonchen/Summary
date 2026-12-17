@@ -40,7 +40,57 @@ The sequence [1, 2, 3, #, #, 4] represents the following binary tree:
     4
 ```
 
+## 推荐算法
+
+**用两侧正贡献更新任意端点的最大和，只向上传一侧**
+
+路径可以停在当前节点，负贡献就不必接入。以当前节点为路径最高点时可以同时接左右两侧，但向父节点延伸时只能保留一侧，否则路径会分叉。候选和总包含当前值，所以全是负数时仍会选出最大的单个节点。
+
+时间 O(n)，递归栈空间 O(h)，h 是树高。中间和用 long，最终结果按题目接口用 int 表示。
+
+## 伪代码
+
+```text
+若树为空，返回 0；否则将最佳和初始化为根值
+贡献(节点)：
+    空节点返回 0
+    左 ← max(0, 贡献(左孩子))
+    右 ← max(0, 贡献(右孩子))
+    用左 + 当前值 + 右更新全树最佳和
+    返回当前值 + max(左, 右)，供父节点延伸
+求出根的贡献后，返回全树最佳和
+```
+
 ## Solution
+
+```java
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public int maxPathSum(TreeNode root) {
+		if (root == null) return 0;
+		long[] best = {root.key};
+		gain(root, best);
+		return Math.toIntExact(best[0]);
+	}
+
+	private long gain(TreeNode node, long[] best) {
+		if (node == null) return 0;
+		long left = Math.max(0, gain(node.left, best));
+		long right = Math.max(0, gain(node.right, best));
+		best[0] = Math.max(best[0], left + node.key + right);
+		return node.key + Math.max(left, right);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

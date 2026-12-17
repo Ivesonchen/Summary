@@ -24,7 +24,45 @@ Input: [1,5,6,7]
 
 - https://leetcode.com/problems/house-robber/discuss/156523/From-good-to-great.-How-to-approach-most-of-DP-problems.
 
-## Approach
+## 推荐算法
+
+**按街道顺序比较选与不选当前房屋的收益**
+
+设 `F(i)` 是前 i 间房能取得的最大总额。空前缀的收益为 0。不选第 i 间，收益是 `F(i−1)`。选它就得跳过相邻的前一间，因此最多得到 `F(i−2)` 加上本间金额。两种方案都合法，取较大值。从左往右只需保留最近两项。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+尚未选房时，两个前缀的最优值 a、b 都为 0
+从左到右读取第 i 间房的金额 x：
+    选本间 ← 前 i−2 间的最优值 a + x
+    本轮最优 ← 较大值(前 i−1 间的最优值 b, 选本间)
+    同时更新 (a, b) ← (b, 本轮最优)
+返回处理完整条街后的最优值 b
+```
+
+## Solution
+
+```java
+class Solution {
+	public int rob(int[] num) {
+		long twoBack = 0, oneBack = 0;
+		for (int x : num) {
+			long take = twoBack + x;
+			long best = Math.max(oneBack, take);
+			twoBack = oneBack;
+			oneBack = best;
+		}
+		return Math.toIntExact(oneBack);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 这是一个多阶段最优化问题，且要走到最底部才能知道答案，因此广搜排除，只剩下贪心和动规。贪心明显要排除，只剩下动规。
 
@@ -36,7 +74,7 @@ f[i]=max(f[i-1], f[i-2] + nums[i])
 其含义是，如果不选择i，则抢到的钱是f[i-1]，如果选择i，则能抢到的钱是f[i-2] + nums[i]。
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

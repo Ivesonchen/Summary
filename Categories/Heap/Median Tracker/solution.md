@@ -21,7 +21,56 @@ read(int value) - read one value from the flow median() - return the median at a
 ......
 ```
 
+## 推荐算法
+
+**用两个堆分别保存较小和较大的半边**
+
+较小的一半放在大根堆，较大的一半放在小根堆。两个堆顶就是最靠近中间的数。让左堆与右堆等大或多一个数，就能直接回答中位数查询，不用每读一个数就重新排序。
+
+已读 n 个数时，单次读入的均摊时间 O(log(n + 2))，查询时间 O(1)，额外空间 O(n)。
+
+## 伪代码
+
+```text
+初始左边是空大根堆，右边是空小根堆
+读入一个数时：
+	若左堆为空或新数不大于左堆顶，放入左堆，否则放入右堆
+	若左堆多出两个数，把左堆顶移到右堆
+	若右堆更大，把右堆顶移到左堆
+查询中位数时：
+	若左堆为空，返回 null
+	若左堆多一个数，返回左堆顶的浮点值
+	否则把两个堆顶用长整数相加，返回和除以 2.0 的结果
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+	private final PriorityQueue<Integer> lower = new PriorityQueue<>(Comparator.reverseOrder());
+	private final PriorityQueue<Integer> upper = new PriorityQueue<>();
+
+	public void read(int value) {
+		if (lower.isEmpty() || value <= lower.peek()) lower.offer(value);
+		else upper.offer(value);
+
+		if (lower.size() - upper.size() > 1) upper.offer(lower.remove());
+		else if (upper.size() > lower.size()) lower.offer(upper.remove());
+	}
+
+	public Double median() {
+		if (lower.isEmpty()) return null;
+		if (lower.size() > upper.size()) return lower.peek().doubleValue();
+		return ((long) lower.peek() + upper.peek()) / 2.0;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

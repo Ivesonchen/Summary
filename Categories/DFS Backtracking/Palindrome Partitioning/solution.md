@@ -12,6 +12,69 @@ Given a string s, partition it such that every substring of the partition is a p
 Example: s = "aab" -> [["a","a","b"],["aa","b"]]
 ```
 
+## 推荐算法
+
+**先填回文表，再从左到右选择每一刀的终点**
+
+两端字符相同且内部也是回文，整段才是回文。让起点从后往前移动，检查内部时就能直接查表。回溯的每层固定下一段的起点，只尝试回文段的终点。到达串尾才代表每个字符都恰好用了一次。
+
+设串长 n。含预处理、取子串和复制结果，最坏时间 O(n²+n·2^n)，回文表和递归路径占 O(n²+n) 额外空间，输出至多占 O(n·2^n) 空间。
+
+## 伪代码
+
+```text
+从后往前枚举起点 i，从 i 往后枚举终点 j：
+    回文[i,j] ← 两端相等 且 (长度不超过 2 或 回文[i+1,j−1])
+从下标 0 开始切分
+切分(起点)：
+    若起点到达串尾，保存当前分段列表的副本并返回
+    逐个尝试从起点到末尾的终点 j：
+        如果这段不是回文，跳过
+        加入这段子串，递归切分(j+1)
+        取出刚加的子串，改试更长的一段
+返回所有切分
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<List<String>> partition(String s) {
+        int n = s.length();
+        boolean[][] palindrome = new boolean[n][n];
+        for (int i = n - 1; i >= 0; i--) {
+            for (int j = i; j < n; j++) {
+                palindrome[i][j] = s.charAt(i) == s.charAt(j)
+                        && (j - i < 2 || palindrome[i + 1][j - 1]);
+            }
+        }
+        List<List<String>> result = new ArrayList<>();
+        cut(s, 0, palindrome, new ArrayList<>(), result);
+        return result;
+    }
+
+    private void cut(String s, int start, boolean[][] palindrome, List<String> parts,
+                     List<List<String>> result) {
+        if (start == s.length()) {
+            result.add(new ArrayList<>(parts));
+            return;
+        }
+        for (int end = start; end < s.length(); end++) {
+            if (!palindrome[start][end]) continue;
+            parts.add(s.substring(start, end + 1));
+            cut(s, end + 1, palindrome, parts, result);
+            parts.remove(parts.size() - 1);
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
+
 思路：DFS + 回溯。递归树的每一层决定"从 startIndex 开始切多长的一刀"。
 
 ```text
@@ -26,7 +89,7 @@ Example: s = "aab" -> [["a","a","b"],["aa","b"]]
 
 Time  O(n * 2^n) worst case - up to 2^(n-1) partitions, each costing O(n) to copy. Space O(n^2) for the palindrome table plus O(n) recursion depth.
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

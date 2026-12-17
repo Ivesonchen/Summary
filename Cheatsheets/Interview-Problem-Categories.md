@@ -174,8 +174,8 @@
 
 **Typical problems:**
 - [Valid Parenthese](../Categories/String/Valid%20Parenthese/solution.md) · [Longest Valid Parentheses](../Categories/String/Longest%20Valid%20Parentheses/solution.md)
-- [MinStack](../Design/MinStack/solution.java) · [MaxStack](../Design/MaxStack/solution.java) · [StackSorting](../Categories/Homeless/StackSorting/solution.md)
-- [Queue With Two Stacks](../Design/Queue%20With%20Two%20Stacks/solution.java) · [Stack With Two Queues](../Design/Stack%20With%20Two%20Queues/solution.java)
+- [MinStack](../Design/MinStack/solution.md) · [MaxStack](../Design/MaxStack/solution.md) · [StackSorting](../Categories/Homeless/StackSorting/solution.md)
+- [Queue With Two Stacks](../Design/Queue%20With%20Two%20Stacks/solution.md) · [Stack With Two Queues](../Design/Stack%20With%20Two%20Queues/solution.md)
 - **Monotonic stack:** [Next Greater Element I](../Categories/Homeless/Next%20Greater%20Element%20I/solution.md) · [Daily Temperatures](../Categories/Homeless/Daily%20Temperatures/solution.md) · [Largest Rectangle in Histogram](../Categories/Homeless/Largest%20Rectangle%20in%20Histogram/solution.md) · [Largest Rectangle Of 1s](../Categories/DP1/Largest%20Rectangle%20Of%201s/solution.md) · [Trapping Rain Water](../Categories/Array/Trapping%20Rain%20Water/solution.md) · [Remove K Digits](../Categories/Homeless/Remove%20K%20Digits/solution.md) · [Remove Duplicate Letters](../Categories/String/Remove%20Duplicate%20Letters/solution.md)
 - **Expression evaluation:** [Evaluate Reverse Polish Notation](../Categories/Homeless/Evaluate%20Reverse%20Polish%20Notation/solution.md) · [Basic Calculater II](../Categories/Homeless/Basic%20Calculater%20II/solution.md) · [Decompress String I](../Categories/String/Decompress%20String%20I/solution.md)
 - **Monotonic deque:** [Maximum Values Of Size K Sliding Windows](../Categories/Sliding%20window/Maximum%20Values%20Of%20Size%20K%20Sliding%20Windows/solution.md)
@@ -221,7 +221,7 @@
 - [Closest Number In Binary Search Tree](../Categories/Binary%20Search%20Tree/Closest%20Number%20In%20Binary%20Search%20Tree/solution.md) · [II](../Categories/Binary%20Search%20Tree/Closest%20Number%20In%20Binary%20Search%20Tree%20II/solution.md) · [Largest Number Smaller In Binary Search Tree](../Categories/Binary%20Search%20Tree/Largest%20Number%20Smaller%20In%20Binary%20Search%20Tree/solution.md)
 - [Get Keys In Binary Search Tree In Given Range](../Categories/Binary%20Search%20Tree/Get%20Keys%20In%20Binary%20Search%20Tree%20In%20Given%20Range/solution.md) · [Count of Range Sum](../Categories/Binary%20Search%20Tree/Count%20of%20Range%20Sum/solution.md) · [Count of Smaller Numbers After Self](../Categories/Binary%20Search%20Tree/Count%20of%20Smaller%20Numbers%20After%20Self/solution.md)
 - [Convert Sorted Array To Binary Search Tree](../Categories/Binary%20Search%20Tree/Convert%20Sorted%20Array%20To%20Binary%20Search%20Tree/solution.md) · [Reconstruct With Preorder](../Categories/Binary%20Search%20Tree/Reconstruct%20Binary%20Search%20Tree%20With%20Preorder%20Traversal/solution.md) · [Postorder](../Categories/Binary%20Search%20Tree/Reconstruct%20Binary%20Search%20Tree%20With%20Postorder%20Traversal/solution.md) · [Level Order](../Categories/Binary%20Search%20Tree/Reconstruct%20Binary%20Search%20Tree%20With%20Level%20Order%20Traversal/solution.md)
-- [Recover Binary Search Tree](../Categories/Binary%20Search%20Tree/Recover%20Binary%20Search%20Tree/solution.md) · [Transform Binary Search Tree To Greater Sum Tree](../Categories/Binary%20Search%20Tree/Transform%20Binary%20Search%20Tree%20To%20Greater%20Sum%20Tree/solution.md) · [Tree Iterator](../Design/Tree%20Iterator/solution.java)
+- [Recover Binary Search Tree](../Categories/Binary%20Search%20Tree/Recover%20Binary%20Search%20Tree/solution.md) · [Transform Binary Search Tree To Greater Sum Tree](../Categories/Binary%20Search%20Tree/Transform%20Binary%20Search%20Tree%20To%20Greater%20Sum%20Tree/solution.md) · [Tree Iterator](../Design/Tree%20Iterator/solution.md)
 
 **Complexity:** O(h) per operation — O(log n) balanced, O(n) worst case.
 
@@ -376,8 +376,8 @@
 **Core techniques:** node with a 26-child array (or map) and `isWord` flag, insert/search/startsWith, DFS over a trie, trie + grid DFS for Word Search II.
 
 **Typical problems:**
-- [Implement Trie](../Design/Implement%20Trie/solution.java) · [Add And Search Word](../Design/Add%20And%20Search%20Word/solution.java) (`.` wildcard)
-- [Search Autocomplete System](../Design/Search%20Autocomplete%20System/solution.java)
+- [Implement Trie](../Design/Implement%20Trie/solution.md) · [Add And Search Word](../Design/Add%20And%20Search%20Word/solution.md) (`.` wildcard)
+- [Search Autocomplete System](../Design/Search%20Autocomplete%20System/solution.md)
 - [Word Search II](../Categories/DFS%20Backtracking/Word%20Search%20II/solution.md) · [Palindrome Pairs](../Categories/String/Palindrome%20Pairs/solution.md) · [Longest Common Prefix](../Categories/String/Longest%20Common%20Prefix/solution.md)
 
 **Complexity:** O(L) per operation where L is the word length; O(totalChars × alphabet) space.
@@ -466,11 +466,11 @@
 **Core techniques:** compose primitives (hash map + doubly linked list, hash map + array, stack + stack, heap + map), clarify the API and complexity target first, discuss thread safety at the end.
 
 **Typical problems:**
-- [LRU cache](../Design/LRU%20cache/solution.java) (map + doubly linked list) · [LFU cache](../Design/LFU%20cache/solution.java)
-- [HashMap](../Design/HashMap/solution.java) · [Insert Delete GetRandom O(1)](../Design/Insert%20Delete%20GetRandom%20O%281%29/solution.java)
-- [MinStack](../Design/MinStack/solution.java) · [MaxStack](../Design/MaxStack/solution.java) · [Queue With Two Stacks](../Design/Queue%20With%20Two%20Stacks/solution.java) · [Stack With Two Queues](../Design/Stack%20With%20Two%20Queues/solution.java)
-- [Implement Trie](../Design/Implement%20Trie/solution.java) · [Add And Search Word](../Design/Add%20And%20Search%20Word/solution.java) · [Search Autocomplete System](../Design/Search%20Autocomplete%20System/solution.java)
-- [File System](../Design/File%20System/solution.java) · [Tic Tac Toe](../Design/Tic%20Tac%20Toe/solution.java) · [Tree Iterator](../Design/Tree%20Iterator/solution.java)
+- [LRU cache](../Design/LRU%20cache/solution.md) (map + doubly linked list) · [LFU cache](../Design/LFU%20cache/solution.md)
+- [HashMap](../Design/HashMap/solution.md) · [Insert Delete GetRandom O(1)](../Design/Insert%20Delete%20GetRandom%20O%281%29/solution.md)
+- [MinStack](../Design/MinStack/solution.md) · [MaxStack](../Design/MaxStack/solution.md) · [Queue With Two Stacks](../Design/Queue%20With%20Two%20Stacks/solution.md) · [Stack With Two Queues](../Design/Stack%20With%20Two%20Queues/solution.md)
+- [Implement Trie](../Design/Implement%20Trie/solution.md) · [Add And Search Word](../Design/Add%20And%20Search%20Word/solution.md) · [Search Autocomplete System](../Design/Search%20Autocomplete%20System/solution.md)
+- [File System](../Design/File%20System/solution.md) · [Tic Tac Toe](../Design/Tic%20Tac%20Toe/solution.md) · [Tree Iterator](../Design/Tree%20Iterator/solution.md)
 - [Median Tracker](../Categories/Heap/Median%20Tracker/solution.md) · [Find Median from Data Stream](../Categories/Homeless/Find%20Median%20from%20Data%20Stream/solution.md)
 
 ---

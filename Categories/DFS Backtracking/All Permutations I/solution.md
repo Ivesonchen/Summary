@@ -16,11 +16,66 @@ Set = “abc”, all permutations are [“abc”, “acb”, “bac”, “bca�
 Set = "", all permutations are [""]
 ```
 
-## Approach
+## 推荐算法
+
+**从未固定的后缀中挑一个字符，交换到当前位置**
+
+字符各不相同，固定前 i 位后，后缀中的每个字符都能产生一组不同的排列。把候选换到第 i 位，递归处理后缀，返回时再交换一次就能恢复原顺序。空串没有位置要填，直接得到一种排列。
+
+设字符数为 n。写出所有字符串需 O((n+1)·n!) 时间和输出空间，字符数组与递归栈共占 O(n+1) 额外空间。
+
+## 伪代码
+
+```text
+把字符串转成字符码点数组，从位置 0 开始
+固定位置(i)：
+    若 i 已到末尾，将整个数组转成字符串加入结果并返回
+    枚举尚未固定的位置 j，从 i 到最后一个位置：
+        交换 i 和 j 两处的字符
+        固定位置(i+1)
+        再交换 i 和 j 以恢复后缀
+返回全部排列
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<String> permutations(String input) {
+        List<String> result = new ArrayList<>();
+        fill(input.codePoints().toArray(), 0, result);
+        return result;
+    }
+
+    private void fill(int[] letters, int i, List<String> result) {
+        if (i == letters.length) {
+            result.add(new String(letters, 0, letters.length));
+            return;
+        }
+        for (int j = i; j < letters.length; j++) {
+            swap(letters, i, j);
+            fill(letters, i + 1, result);
+            swap(letters, i, j);
+        }
+    }
+
+    private void swap(int[] a, int i, int j) {
+        int temp = a[i];
+        a[i] = a[j];
+        a[j] = temp;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 O(n!)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

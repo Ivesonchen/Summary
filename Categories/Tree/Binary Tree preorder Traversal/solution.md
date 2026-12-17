@@ -26,7 +26,56 @@ Given the root of a binary tree, return the preorder traversal of its node value
 preorder -> [1, 2, 3]
 ```
 
-## Approach
+## 推荐算法
+
+**用栈按根、左、右做前序遍历**
+
+弹出节点时就记下它的值。栈后进先出，所以先压右孩子，再压左孩子。左子树里新压入的节点也都在右孩子上方，整棵左子树会先访问完。
+
+时间 O(n)，栈空间 O(h)，结果占 O(n)。n 是节点数，h 是树高。
+
+## 伪代码
+
+```text
+准备空栈和空列表
+若根不为空，把根压栈
+只要栈不空：
+    弹出栈顶节点，把它的值追加到列表
+    若有右孩子，先压入右孩子
+    若有左孩子，再压入左孩子
+返回列表
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public List<Integer> preOrder(TreeNode root) {
+		List<Integer> order = new ArrayList<>();
+		Deque<TreeNode> stack = new ArrayDeque<>();
+		if (root != null) stack.push(root);
+		while (!stack.isEmpty()) {
+			TreeNode node = stack.pop();
+			order.add(node.key);
+			if (node.right != null) stack.push(node.right);
+			if (node.left != null) stack.push(node.left);
+		}
+		return order;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 #### Recursive
 - 加root, left, then right. Obvious
@@ -38,7 +87,7 @@ preorder -> [1, 2, 3]
 - Stack: push curr, push right, push left.
 - 不能够先子节点层 后父节点层 ！！！！
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

@@ -38,11 +38,66 @@ Both courses 1 and 2 should be taken after you finished course 0. So one correct
 - The input prerequisites is a graph represented by a list of edges, not adjacency matrices. Read more about how a graph is represented.
 - You may assume that there are no duplicate edges in the input prerequisites.
 
-## Approach
+## 推荐算法
+
+**按拓扑顺序输出课程，只在全部排完时交出课表**
+
+先修课 b 修完，才能减少后续课 a 的待修条件，所以 [a,b] 对应 b 到 a 的有向边。每次取一门入度为 0 的课写入答案，它的所有先修课必然已经排在前面。多门课同时可选时任取一门即可。若环阻止了部分课程入队，不能把半张课表当成答案。
+
+课程数 V，先修关系数 E。时间 O(V+E)，图、队列和入度表占 O(V+E) 额外空间，返回数组占 O(V) 空间。
+
+## 伪代码
+
+```text
+为每门课记录后续课程和入度，边的方向是先修课到后续课
+把所有入度为 0 的课程入队，课表的写入位置 ← 0
+当还有可以修的课：
+    从队首取出课程 u，写入课表，写入位置加 1
+    对每门依赖 u 的课 v：
+        入度[v] 减 1，恰好降为 0 时入队
+若写入的课程数等于总数，返回课表
+否则返回空数组
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public int[] findOrder(int numCourses, int[][] prerequisites) {
+        List<List<Integer>> after = new ArrayList<>();
+        int[] pending = new int[numCourses];
+        for (int i = 0; i < numCourses; i++) after.add(new ArrayList<>());
+        for (int[] pair : prerequisites) {
+            after.get(pair[1]).add(pair[0]);
+            pending[pair[0]]++;
+        }
+        Queue<Integer> ready = new ArrayDeque<>();
+        for (int i = 0; i < numCourses; i++) {
+            if (pending[i] == 0) ready.add(i);
+        }
+        int[] order = new int[numCourses];
+        int size = 0;
+        while (!ready.isEmpty()) {
+            int course = ready.remove();
+            order[size++] = course;
+            for (int v : after.get(course)) {
+                if (--pending[v] == 0) ready.add(v);
+            }
+        }
+        return size == numCourses ? order : new int[0];
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 基于 course schedule II 的 BFS 做法
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

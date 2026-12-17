@@ -35,11 +35,59 @@ b = {2, 2, 2, 4, 4, 6}
 ]
 ```
 
-## Approach
+## 推荐算法
+
+**一次归并，抵消相同值，把多出的份数分开收集**
+
+这里比较的是出现次数。比如 a 有两个 2，b 有三个 2，就要在第二行留下一个 2。相等时两边各消耗一份，不等时较小的值在对面不可能再出现，直接写入它所属的那一行。
+
+时间 O(m + n)，两个缓冲区占 O(m + n) 空间，m、n 为数组长度。输出两行共 p 个数，另占 O(p) 空间。
+
+## 伪代码
+
+```text
+准备两行缓冲区，两个读指针分别指向 a 和 b 的开头
+当两边都还有元素时：
+    若两值相等，两指针一起前进
+    若 a 的值较小，写进第一行，只推进 a
+    否则写进第二行，只推进 b
+将 a 和 b 尚未读完的尾段分别追加到对应行
+按实际写入长度截取两行，返回 [第一行, 第二行]
+```
+
+## Solution
+
+```java
+import java.util.Arrays;
+
+class Solution {
+    public int[][] diff(int[] a, int[] b) {
+        int[] onlyA = new int[a.length], onlyB = new int[b.length];
+        int i = 0, j = 0, sizeA = 0, sizeB = 0;
+        while (i < a.length && j < b.length) {
+            if (a[i] == b[j]) {
+                i++;
+                j++;
+            } else if (a[i] < b[j]) {
+                onlyA[sizeA++] = a[i++];
+            } else {
+                onlyB[sizeB++] = b[j++];
+            }
+        }
+        while (i < a.length) onlyA[sizeA++] = a[i++];
+        while (j < b.length) onlyB[sizeB++] = b[j++];
+        return new int[][] {Arrays.copyOf(onlyA, sizeA), Arrays.copyOf(onlyB, sizeB)};
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 分析
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

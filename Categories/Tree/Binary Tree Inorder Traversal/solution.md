@@ -26,7 +26,58 @@ Given the root of a binary tree, return the inorder traversal of its node values
 inorder -> [1, 3, 2]
 ```
 
-## Approach
+## 推荐算法
+
+**沿左链压栈，回到父节点时访问它**
+
+栈里放的是还没输出的祖先。走到空位置时，栈顶节点的左子树已经遍历完。此时先记下栈顶的值，再从它的右孩子开始下一轮，就得到左、根、右的顺序。
+
+时间 O(n)，每个节点进出栈各一次。栈空间 O(h)，输出占 O(n)，h 是树高。
+
+## 伪代码
+
+```text
+当前节点 ← 根，栈和结果列表初始为空
+只要当前节点非空，或栈里还有待访问的节点：
+    沿左孩子一直走，把沿途每个非空节点压栈
+    弹出一个节点，把它的值追加到结果
+    当前节点 ← 刚弹出节点的右孩子
+返回结果，空树得到空列表
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public List<Integer> inOrder(TreeNode root) {
+		List<Integer> order = new ArrayList<>();
+		Deque<TreeNode> stack = new ArrayDeque<>();
+		TreeNode current = root;
+		while (current != null || !stack.isEmpty()) {
+			while (current != null) {
+				stack.push(current);
+				current = current.left;
+			}
+			TreeNode node = stack.pop();
+			order.add(node.key);
+			current = node.right;
+		}
+		return order;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 #### Iterative: Stack
 - Add left nodes all the way
@@ -59,7 +110,7 @@ Else
     b. Go to this left child, i.e., current = current.left
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

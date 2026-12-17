@@ -34,7 +34,73 @@ Given two nodes in a binary tree (with parent pointer available), find their low
 - some node can be not in this tree;
 - Parent node existing
 
+## 推荐算法
+
+**沿父指针核对所属的根，再对齐深度向上找交点**
+
+从每个目标向上数到指定根的边数。若先遇到空指针，该目标不在这棵树里，即使两个目标在另一棵树中有公共祖先也得返回空。把较深的节点移到同一深度后，两者第一次重合的位置就是最近公共祖先。
+
+两条父链走过的长度分别为 a、b。时间 O(a + b + 1)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若指定根为空，返回空
+分别从两个目标沿父指针走到指定根，记下深度 a 和 b
+若任一条链到达根之前就变空，返回空
+当 a 大于 b，令第一个节点上移一步，a 减一
+当 b 大于 a，令第二个节点上移一步，b 减一
+只要两个节点不是同一对象：
+    两者同时移到各自的父节点
+返回相遇的节点
+```
+
 ## Solution
+
+```java
+class ParentTreeNode {
+	int key;
+	ParentTreeNode left, right, parent;
+	ParentTreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public ParentTreeNode lowestCommonAncestorII(ParentTreeNode root,
+	                                            ParentTreeNode a, ParentTreeNode b) {
+		if (root == null) return null;
+		int da = depth(a, root);
+		int db = depth(b, root);
+		if (da < 0 || db < 0) return null;
+		while (da > db) {
+			a = a.parent;
+			da--;
+		}
+		while (db > da) {
+			b = b.parent;
+			db--;
+		}
+		while (a != b) {
+			a = a.parent;
+			b = b.parent;
+		}
+		return a;
+	}
+
+	private int depth(ParentTreeNode node, ParentTreeNode root) {
+		int distance = 0;
+		while (node != root) {
+			if (node == null) return -1;
+			node = node.parent;
+			distance++;
+		}
+		return distance;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

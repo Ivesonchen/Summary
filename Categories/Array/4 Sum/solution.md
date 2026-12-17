@@ -21,7 +21,53 @@ A = {1, 2, 2, 3, 4}, target = 9, return true(1 + 2 + 2 + 4 = 9)
 A = {1, 2, 2, 3, 4}, target = 12, return false
 ```
 
-## Approach
+## 推荐算法
+
+**按第三个下标划分两对数，查前缀两数和**
+
+把四个位置写成 i < j < k < l。每次推进 k，只把新出现的、以 k − 1 结尾的两数和加入集合。这样查询后两数还缺多少时，集合里的每一对都在 k 左边，不必另查下标是否重复。
+
+时间平均 O(n²)，最坏需要 O(n²) 额外空间保存不同的两数和。
+
+## 伪代码
+
+```text
+存放左侧两数和的集合 ← 空集合
+让第三个下标 k 从 2 到 n − 2：
+    令 j ← k − 1
+    对每个 i < j，把 数组[i] + 数组[j] 加入集合
+    对 k 右侧的每个下标 l：
+        所缺的和 ← target − 数组[k] − 数组[l]
+        如果集合中存在这个和，返回真
+无法拼出四个不同位置，返回假
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public boolean exist(int[] array, int target) {
+        Set<Long> pairSums = new HashSet<>();
+        for (int k = 2; k < array.length - 1; k++) {
+            int j = k - 1;
+            for (int i = 0; i < j; i++) {
+                pairSums.add((long) array[i] + array[j]);
+            }
+            for (int last = k + 1; last < array.length; last++) {
+                long need = (long) target - array[k] - array[last];
+                if (pairSums.contains(need)) return true;
+            }
+        }
+        return false;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Option 1: 四指针的做法， 变种于3sum的三指针的做法
 
@@ -33,7 +79,7 @@ Option 1: 四指针的做法， 变种于3sum的三指针的做法
 
 Tao-Lu
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

@@ -23,7 +23,67 @@ Output: Matrix = [[0, 0, 0, 0, 0],
                   [0, 1, 1, 0, 0]]
 ```
 
-## Approach
+## 推荐算法
+
+**借首行和首列标记待清零的列与行**
+
+发现零就立即清空整行整列，会让新写的零继续触发清空。改为先用每行的首格和每列的首格做标记，再统一处理内部元素。首行和首列共用左上角，必须先分别记住它们原来是否有零。
+
+时间 O(mn)，额外空间 O(1)，只需两个布尔标记和扫描下标。
+
+## 伪代码
+
+```text
+如果没有行或列，直接结束
+分别记下首行和首列原来是否有零
+扫描首行首列以外的每个格子：
+    若为零，把本行首格和本列首格都标成零
+再次扫描内部格子：
+    若本行或本列的首格为零，就把当前格清零
+若首行原来有零，清空首行
+若首列原来有零，清空首列
+```
+
+## Solution
+
+```java
+import java.util.Arrays;
+
+class Solution {
+    public void setZero(int[][] matrix) {
+        if (matrix.length == 0 || matrix[0].length == 0) return;
+        int m = matrix.length, n = matrix[0].length;
+        boolean firstRow = false, firstCol = false;
+        for (int x : matrix[0]) {
+            if (x == 0) firstRow = true;
+        }
+        for (int[] row : matrix) {
+            if (row[0] == 0) firstCol = true;
+        }
+        for (int r = 1; r < m; r++) {
+            for (int c = 1; c < n; c++) {
+                if (matrix[r][c] == 0) {
+                    matrix[r][0] = 0;
+                    matrix[0][c] = 0;
+                }
+            }
+        }
+        for (int r = 1; r < m; r++) {
+            for (int c = 1; c < n; c++) {
+                if (matrix[r][0] == 0 || matrix[0][c] == 0) matrix[r][c] = 0;
+            }
+        }
+        if (firstRow) Arrays.fill(matrix[0], 0);
+        if (firstCol) {
+            for (int[] row : matrix) row[0] = 0;
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 循环一遍 maintain 两个 flag 数组 但凡遇到一个0 标记 对应的行和列 flag 数组
 
@@ -32,7 +92,7 @@ Output: Matrix = [[0, 0, 0, 0, 0],
     time : O(m*n) space : O(m + n)
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

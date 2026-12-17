@@ -20,7 +20,49 @@ Remove given characters in input string, the relative order of other characters 
 input = "abcd", t = "ab", delete all instances of 'a' and 'b', the result is "cd".
 ```
 
+## 推荐算法
+
+**把待删字符放入集合，按原顺序过滤**
+
+t 指定的是要删掉的每种字符，不是要整段匹配的子串，也不限制删除次数。把它的码点存入集合，扫描原串时只写出不在集合里的字符，它们的相对顺序就会保留。
+
+原串长 n，t 长 m，待删字符有 d 种，结果长 r。时间平均 O(n + m)，集合占 O(d) 空间，构造和返回结果占 O(r + 1) 空间。
+
+## 伪代码
+
+```text
+若 t 为空，返回原串
+把 t 的所有码点加入待删集合
+准备一个空结果
+从左到右读取原串中的每个码点：
+    若它不在待删集合中，追加到结果
+返回结果
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public String remove(String input, String t) {
+        if (t.isEmpty()) return input;
+        Set<Integer> removed = new HashSet<>();
+        t.codePoints().forEach(removed::add);
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < input.length(); ) {
+            int c = input.codePointAt(i);
+            if (!removed.contains(c)) result.appendCodePoint(c);
+            i += Character.charCount(c);
+        }
+        return result.toString();
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

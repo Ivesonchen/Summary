@@ -39,11 +39,64 @@ Input: [10,5,15,1,8,null,7]
 - You can recursively use algorithm similar to 98.
 - Validate Binary Search Tree at each node of the tree, which will result in O(nlogn) time complexity.
 
-## Approach
+## 推荐算法
+
+**后序合并整棵子树的有序性、键值范围与最大合法规模**
+
+候选子树必须包含全部后代。只有左右整棵子树都合法，且左侧最大值小于根、右侧最小值大于根，才能把它们合在一起。合并成功时，最大规模就是整棵子树的大小。失败时只能在左右孩子已有的答案中取较大者。
+
+时间 O(n)，每个节点只合并一次。递归栈与各层保留的统计结果占 O(h) 空间，h 是树高。
+
+## 伪代码
+
+```text
+统计(节点)：
+    空树返回 (合法, 最小值为正无穷, 最大值为负无穷, 最佳规模 0)
+    先取得左子树和右子树各自的统计结果
+    若两侧都合法且 左最大值 < 当前值 < 右最小值：
+        最小值 ← min(左最小值, 当前值)，最大值 ← max(右最大值, 当前值)
+        返回 (合法, 最小值, 最大值, 左最佳规模 + 1 + 右最佳规模)
+    否则返回 (不合法, 范围无效, 两侧最佳规模中的较大者)
+返回根的最佳规模
+```
+
+## Solution
+
+```java
+class TreeNode {
+	int val;
+	TreeNode left, right;
+	TreeNode(int val) { this.val = val; }
+}
+
+class Solution {
+	private record Info(boolean valid, long min, long max, int best) {}
+
+	public int largestBSTSubtree(TreeNode root) {
+		return inspect(root).best();
+	}
+
+	private Info inspect(TreeNode node) {
+		if (node == null) return new Info(true, Long.MAX_VALUE, Long.MIN_VALUE, 0);
+		Info left = inspect(node.left);
+		Info right = inspect(node.right);
+		if (left.valid() && right.valid() && left.max() < node.val && node.val < right.min()) {
+			long min = Math.min(left.min(), node.val);
+			long max = Math.max(right.max(), node.val);
+			return new Info(true, min, max, left.best() + 1 + right.best());
+		}
+		return new Info(false, 0, 0, Math.max(left.best(), right.best()));
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 O()
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

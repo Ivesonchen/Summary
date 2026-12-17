@@ -32,11 +32,72 @@ Given a non-negative integer 2D array representing the heights of bars in a matr
 
 - https://leetcode.com/problems/trapping-rain-water-ii/
 
-## Approach
+## 推荐算法
+
+**从外边界开始，用最小堆按最低泄水高度向内扩展**
+
+沿任一路径向外排水，水位至少要达到沿途的最高地面。把所有通向边界的路径作比较，最低的这个门槛决定了蓄水量。先取堆中水位最低的边界 p，未访问邻格的水位就是 p 的水位与自身地面高度的较大值。后来出堆的边界不会更低，所以第一次入堆就能结算水量。
+
+m 行 n 列，每格只入堆一次，时间 O(mn log(mn+1))，堆和标记表占 O(mn) 额外空间。
+
+## 伪代码
+
+```text
+把所有边界格各标记一次，以地面高度作水位放入最小堆，水量 ← 0
+当堆不空：
+    取出水位最低的格子 p
+    对 p 的每个界内且未访问的四邻格 q：
+        标记 q，水位 ← max(p 的水位, q 的地面高度)
+        水量加上 水位 − q 的地面高度
+        把 q 和它的水位放入堆
+返回累计水量
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    private record Cell(int row, int col, int level) {}
+
+    public int maxTrapped(int[][] matrix) {
+        int m = matrix.length, n = matrix[0].length;
+        PriorityQueue<Cell> heap = new PriorityQueue<>(Comparator.comparingInt(Cell::level));
+        boolean[][] seen = new boolean[m][n];
+        for (int r = 0; r < m; r++) {
+            for (int c = 0; c < n; c++) {
+                if (r == 0 || r == m - 1 || c == 0 || c == n - 1) {
+                    seen[r][c] = true;
+                    heap.add(new Cell(r, c, matrix[r][c]));
+                }
+            }
+        }
+        long water = 0;
+        int[] dir = {-1, 0, 1, 0, -1};
+        while (!heap.isEmpty()) {
+            Cell p = heap.remove();
+            for (int d = 0; d < 4; d++) {
+                int r = p.row + dir[d], c = p.col + dir[d + 1];
+                if (r < 0 || r >= m || c < 0 || c >= n || seen[r][c]) continue;
+                seen[r][c] = true;
+                int level = Math.max(p.level, matrix[r][c]);
+                water += level - matrix[r][c];
+                heap.add(new Cell(r, c, level));
+            }
+        }
+        return Math.toIntExact(water);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 从周围一圈 然后找最低的地方 往里面 延伸 遇到更低点的时候 记录trapped water
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

@@ -30,7 +30,60 @@ Try to do it in place.
 { 1, 2, 3, 4, 5, 6, 7 } → { 1, 4, 2, 5, 3, 6, 7 }
 ```
 
-## Approach
+## 推荐算法
+
+**三次翻转换中间两段，递归交织两个等长部分**
+
+把左右两半分别切成 A、B 和 C、D，其中 A 与 C 等长，B 与 D 等长。交换中间的 B、C 并保持各自内部顺序，得到 A、C、B、D。前后两段各自交织即可。原数组长度为奇数时，最后一项不参加。
+
+时间 O(n log n)，原数组上完成翻转，递归栈占 O(log n) 空间。
+
+## 伪代码
+
+```text
+取最大的偶数长度前缀，对它的两半执行交织，最后返回原数组
+交织从起点开始、每半长为 h 的两段：
+    若 h ≤ 1，已经交织好，直接返回
+    令 t ← h 除以 2 向下取整
+    左半切成 A、B，右半切成 C、D，A 和 C 各长 t
+    分别翻转 B、C，再整体翻转这两段，得到 A、C、B、D
+    递归交织前 2t 个元素
+    递归交织后面 2(h − t) 个元素
+```
+
+## Solution
+
+```java
+class Solution {
+    public int[] reorder(int[] array) {
+        interleave(array, 0, array.length / 2);
+        return array;
+    }
+
+    private void interleave(int[] a, int start, int half) {
+        if (half <= 1) return;
+        int t = half / 2;
+        int middle = start + half;
+        reverse(a, start + t, middle - 1);
+        reverse(a, middle, middle + t - 1);
+        reverse(a, start + t, middle + t - 1);
+        interleave(a, start, t);
+        interleave(a, start + 2 * t, half - t);
+    }
+
+    private void reverse(int[] a, int left, int right) {
+        while (left < right) {
+            int x = a[left];
+            a[left++] = a[right];
+            a[right--] = x;
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 A B C | D E F G | 1 2 3 | 4 5 6 7
 
@@ -44,7 +97,7 @@ A B C | D E F G | 1 2 3 | 4 5 6 7
     A 1 B 2 C 3 D 4 E 5 F 6 G 7
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

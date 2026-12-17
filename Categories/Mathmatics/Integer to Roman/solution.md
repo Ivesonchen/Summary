@@ -37,7 +37,47 @@ Roman numerals are represented by seven different symbols: I, V, X, L, C, D and 
     https://github.com/grandyang/leetcode/issues/12
 ```
 
+## 推荐算法
+
+**把六种减法写法也列入表，按面值从大到小取用**
+
+4、9、40、90、400、900 各有固定的双字符写法。把它们作为独立面值后，每次选不超过余数的最大面值，就能按千、百、十、个位依次写出规范形式。例如 90 直接写 XC，而不是连续写九个 X。
+
+面值表只有 13 项，题目限定 1 到 3999，输出最多 15 个字符。时间 O(1)，含结果的额外空间 O(1)。
+
+## 伪代码
+
+```text
+准备按面值降序的对照表，包括 CM、CD、XC、XL、IX、IV
+从空串开始，逐项查看面值与符号：
+	只要剩余数值不小于当前面值：
+		把对应符号追加到结果
+		从剩余数值扣去该面值
+返回按顺序拼成的罗马数字
+```
+
 ## Solution
+
+```java
+class Solution {
+	public String intToRoman(int num) {
+		int[] values = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+		String[] symbols = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+		StringBuilder roman = new StringBuilder();
+		for (int i = 0; i < values.length; i++) {
+			while (num >= values[i]) {
+				roman.append(symbols[i]);
+				num -= values[i];
+			}
+		}
+		return roman.toString();
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

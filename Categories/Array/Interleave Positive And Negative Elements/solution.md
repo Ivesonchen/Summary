@@ -22,7 +22,56 @@ If there are more positive/negative numbers, put them at the end of the array. T
 {1, 2, 3, 4, 5, -1, -1, -1} --> {1, -1, 2, -1, 3, -1, 4, 5}  (The ordering of positive/negative numbers do not matter)
 ```
 
+## 推荐算法
+
+**先按正负分区，再把负数依次换到奇数下标**
+
+把所有正数放在前面，设正数个数为 p。每换好一对，已完成的前缀就多一个正数和一个负数，下一个负数仍在原负数区的下一格。只做正负两类都能提供的对数，多出来的同号元素留在末尾。
+
+时间 O(n)，额外空间 O(1)。题目排除了零，也不要求同号元素保持原顺序。
+
+## 伪代码
+
+```text
+正数个数 p ← 0
+从头扫描数组：
+    遇到正数就把它换到下标 p，再将 p 加一
+配对数 ← p 和 n − p 的较小值
+对从 0 开始的每一对 i：
+    交换下标 2i + 1 与 p + i 的元素，让该对以负数结尾
+返回原数组
+```
+
 ## Solution
+
+```java
+class Solution {
+    public int[] interleave(int[] array) {
+        int positives = 0;
+        for (int i = 0; i < array.length; i++) {
+            if (array[i] > 0) {
+                swap(array, positives, i);
+                positives++;
+            }
+        }
+        int pairs = Math.min(positives, array.length - positives);
+        for (int i = 0; i < pairs; i++) {
+            swap(array, 2 * i + 1, positives + i);
+        }
+        return array;
+    }
+
+    private void swap(int[] a, int i, int j) {
+        int x = a[i];
+        a[i] = a[j];
+        a[j] = x;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

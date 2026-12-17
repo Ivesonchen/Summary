@@ -42,7 +42,56 @@ Another possible reconstruction is ["JFK","SFO","ATL","JFK","ATL","SFO"]. But it
 
 - https://github.com/grandyang/leetcode/issues/332
 
-## Approach
+## 推荐算法
+
+**按目的地字典序取票，用 Hierholzer 算法逆序拼接行程**
+
+机票是有向边，同一航线的两张票也必须分别使用。机场可以重复到达，消耗的是边而不是顶点。优先试字典序最小的目的地，但不要立刻写进答案。若这一步提前走到死路，它只能放在行程末尾。用尽出边才从栈中退出并写到答案头部，就能把可绕回来的行程插到前面。
+
+设有 E 张票，机场代码长度固定。建堆、取票和拼接平均共需 O(E log(E+1)) 时间，邻接堆与栈占 O(E+1) 额外空间，结果有 E+1 个机场。
+
+## 伪代码
+
+```text
+按出发机场分组，把每张票的目的地放入对应的字典序最小堆
+把 JFK 压入路径栈，准备空的行程链表
+当栈不空：
+    查看栈顶机场 u
+    若 u 还有机票，从堆中取出最小目的地并压栈，不归还这张票
+    否则弹出 u，把它插到行程链表头部
+返回从 JFK 开始的完整行程
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<String> findItinerary(String[][] tickets) {
+        Map<String, PriorityQueue<String>> outgoing = new HashMap<>();
+        for (String[] ticket : tickets) {
+            outgoing.computeIfAbsent(ticket[0], key -> new PriorityQueue<>()).add(ticket[1]);
+        }
+        Deque<String> path = new ArrayDeque<>();
+        LinkedList<String> route = new LinkedList<>();
+        path.push("JFK");
+        while (!path.isEmpty()) {
+            PriorityQueue<String> choices = outgoing.get(path.peek());
+            if (choices != null && !choices.isEmpty()) {
+                path.push(choices.remove());
+            } else {
+                route.addFirst(path.pop());
+            }
+        }
+        return route;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 每张机票都是有向图的一条边，我们需要找出一条经过所有边的路径，那么DFS不是我们的不二选择。
 
@@ -56,7 +105,7 @@ Another possible reconstruction is ["JFK","SFO","ATL","JFK","ATL","SFO"]. But it
 
 DFS
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

@@ -35,7 +35,56 @@ Given an integer number, return all possible combinations of the factors that ca
 
 - note: duplicate combination is not allowed.
 
+## 推荐算法
+
+**枚举较小的因子，保存因子对后再拆商**
+
+把因子按非降顺序排列。若剩余乘积 m 还能拆成至少两个因子，最小因子不会超过 √m。每找到一个因子 d，先用 d 和 m÷d 补完一组答案，再尝试把商拆得更细。下一层从 d 开始，允许重复因子，但不会生成顺序颠倒的组合。
+
+设目标为 N，答案有 U 组，总长度为 S。每次成功拆分产生一组答案，时间上界 O((U+1)√N+S)，路径和递归栈占 O(log(N+1)) 额外空间，输出占 O(S) 空间。
+
+## 伪代码
+
+```text
+从空路径开始，调用拆分(目标, 2)
+拆分(m, 最小因子)：
+    枚举从最小因子到 √m 的整数 d：
+        若 d 不能整除 m，跳过
+        依次加入 d 和商 m÷d，保存路径副本
+        移除商，保留 d，调用拆分(m÷d, d)
+        返回后移除 d
+返回所有至少含两个因子的组合
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<List<Integer>> combinations(int target) {
+        List<List<Integer>> result = new ArrayList<>();
+        split(target, 2, new ArrayList<>(), result);
+        return result;
+    }
+
+    private void split(int m, int start, List<Integer> path, List<List<Integer>> result) {
+        for (int d = start; d <= m / d; d++) {
+            if (m % d != 0) continue;
+            path.add(d);
+            path.add(m / d);
+            result.add(new ArrayList<>(path));
+            path.remove(path.size() - 1);
+            split(m / d, d, path, result);
+            path.remove(path.size() - 1);
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

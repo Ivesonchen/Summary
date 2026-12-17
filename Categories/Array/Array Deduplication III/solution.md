@@ -19,7 +19,48 @@ Given a sorted integer array, remove duplicate elements. For each group of eleme
 {1, 2, 2, 3, 3, 3} → {1}
 ```
 
-## Approach
+## 推荐算法
+
+**先找出整段相同值，只写入长度为一的段**
+
+有序数组中一个值只会出现在一个连续段里。看到段首时还不能决定要不要保留，必须先找到段尾。长度超过一的段连第一项也要删除。
+
+时间 O(n)，原地扫描占 O(1) 额外空间，长度为 m 的返回数组另占 O(m)。
+
+## 伪代码
+
+```text
+段首 ← 0，写入位置 ← 0
+当段首未到数组末尾时：
+    从段首向右找到第一个不同值的位置，找不到就取 n
+    如果这一段只有一个数：
+        把段首的值写到左侧空位，写入位置加一
+    把段首移到下一段的开头
+返回压缩后的有效前缀副本
+```
+
+## Solution
+
+```java
+import java.util.Arrays;
+
+class Solution {
+    public int[] dedup(int[] array) {
+        int start = 0, write = 0;
+        while (start < array.length) {
+            int end = start + 1;
+            while (end < array.length && array[end] == array[start]) end++;
+            if (end == start + 1) array[write++] = array[start];
+            start = end;
+        }
+        return Arrays.copyOf(array, write);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 hashmap O(n) O(n)
 
@@ -33,7 +74,7 @@ O(n) O(1)
 
 Tao-Lu
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

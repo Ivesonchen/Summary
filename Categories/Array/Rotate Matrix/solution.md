@@ -33,7 +33,54 @@ Rotate an N * N matrix clockwise 90 degrees.
   {5,  4,  3} }
 ```
 
+## 推荐算法
+
+**先沿主对角线转置，再把每一行左右翻转**
+
+顺时针旋转 90 度会把坐标 (行, 列) 移到 (列, n − 1 − 行)。转置先交换行列，随后翻转每一行就完成了第二步。转置只访问主对角线上方，避免同一对元素被交换两次。
+
+时间 O(n²)，额外空间 O(1)，直接改动原方阵。
+
+## 伪代码
+
+```text
+逐行查看方阵：
+    遍历当前行中位于主对角线右侧的格子：
+        将每格与行列下标互换后的格子交换
+对转置后的每一行：
+    左右指针从两端出发
+    在两指针相遇前，交换两端的数并向内各走一步
+旋转结束，结果保留在原方阵中
+```
+
 ## Solution
+
+```java
+class Solution {
+    public void rotate(int[][] matrix) {
+        int n = matrix.length;
+        for (int r = 0; r < n; r++) {
+            for (int c = r + 1; c < n; c++) {
+                int x = matrix[r][c];
+                matrix[r][c] = matrix[c][r];
+                matrix[c][r] = x;
+            }
+        }
+        for (int[] row : matrix) {
+            int left = 0, right = n - 1;
+            while (left < right) {
+                int x = row[left];
+                row[left++] = row[right];
+                row[right--] = x;
+            }
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

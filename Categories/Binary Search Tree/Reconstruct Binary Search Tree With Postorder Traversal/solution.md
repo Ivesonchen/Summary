@@ -34,11 +34,63 @@ postorder traversal = {1, 4, 3, 11, 8, 5}
 1      4        11
 ```
 
-## Approach
+## 推荐算法
+
+**倒读后序，先在较大键的范围里建右子树**
+
+倒过来看，后序的访问次序变成根、右、左。创建根以后，先让右子树读取比根大的连续部分，再由左子树读取较小的部分。保留祖先传下来的另一侧边界，避免把相邻子树的键也读进来。
+
+时间 O(n)，递归栈空间 O(h)，新树占 O(n)。h 是重建后的树高，最坏可达 n。
+
+## 伪代码
+
+```text
+将共享读指针放在后序的最后一项
+还原(允许的开区间 (下界, 上界))：
+    若指针已越过数组开头，返回空
+    若指针处的键 x 不满足 下界 < x < 上界，不移动指针并返回空
+    取走 x 建根，将指针向数组开头移一位
+    右孩子 ← 还原((x, 上界))
+    左孩子 ← 还原((下界, x))
+    返回接好右、左子树的根
+用覆盖全部 int 键的开区间开始还原并返回结果
+```
+
+## Solution
+
+```java
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public TreeNode reconstruct(int[] post) {
+		int[] next = {post.length - 1};
+		return restore(post, next, Long.MIN_VALUE, Long.MAX_VALUE);
+	}
+
+	private TreeNode restore(int[] post, int[] next, long low, long high) {
+		if (next[0] < 0) return null;
+		int key = post[next[0]];
+		if (key <= low || key >= high) return null;
+		next[0]--;
+		TreeNode root = new TreeNode(key);
+		root.right = restore(post, next, key, high);
+		root.left = restore(post, next, low, key);
+		return root;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Tao-Lu
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

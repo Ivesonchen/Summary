@@ -36,7 +36,55 @@ Roman numerals are represented by seven different symbols: I, V, X, L, C, D and 
     https://github.com/grandyang/leetcode/issues/13
 ```
 
-## Approach
+## 推荐算法
+
+**从右到左读罗马数字，按右邻面值决定加减**
+
+输入保证合法，因此只有较小符号紧挨在较大符号左边时才要减。倒着读 IV，先加 5 再减 1；倒着读 II 时两个符号等值，都要加。记住刚读过的右邻就够了。
+
+罗马数字长 n，时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+总值 ← 0，右邻面值 ← 0
+从末尾向前读每个符号：
+	查出 I、V、X、L、C、D、M 对应的面值
+	若当前面值小于右邻面值，从总值减去它
+	否则把它加到总值
+	让当前面值成为下一轮的右邻面值
+返回总值
+```
+
+## Solution
+
+```java
+class Solution {
+	public int romanToInt(String input) {
+		int total = 0, right = 0;
+		for (int i = input.length() - 1; i >= 0; i--) {
+			int value = switch (input.charAt(i)) {
+				case 'I' -> 1;
+				case 'V' -> 5;
+				case 'X' -> 10;
+				case 'L' -> 50;
+				case 'C' -> 100;
+				case 'D' -> 500;
+				case 'M' -> 1000;
+				default -> throw new IllegalArgumentException("Unknown Roman symbol");
+			};
+			if (value < right) total -= value;
+			else total += value;
+			right = value;
+		}
+		return total;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 而这道题好就好在没有让我们来验证输入字符串是不是罗马数字，这样省掉不少功夫。需要用到 HashMap 数据结构，来将罗马数字的字母转化为对应的整数值， 因为输入的一定是罗马数字，那么只要考虑两种情况即可：
 
@@ -46,7 +94,7 @@ Roman numerals are represented by seven different symbols: I, V, X, L, C, D and 
     第二，其他情况则减去这个数字。
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

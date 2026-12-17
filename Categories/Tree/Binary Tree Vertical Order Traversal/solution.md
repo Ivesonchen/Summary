@@ -11,7 +11,67 @@ Given a binary tree, return the vertical order traversal of its nodes' values. (
 
 If two nodes are in the same row and column, the order should be from left to right. https://leetcode.com/problems/binary-tree-vertical-order-traversal/solution/
 
-## Approach
+## 推荐算法
+
+**按层从左到右访问，用列号把节点分组**
+
+根列号为 0，向左减一，向右加一。层序遍历让上面的节点先进入各列，同一行同一列也会按从左到右的顺序进入，不能按值重排。列号每次只变 1，因此最左列到最右列之间没有空列。
+
+哈希分组的平均时间为 O(n)。队列与列索引占 O(w + c) 辅助空间，分组列表作为输出占 O(n)，w 是最大层宽，c 是列数。
+
+## 伪代码
+
+```text
+若根为空，返回空列表
+把 (根, 0) 入队，最小列和最大列都设为 0，准备空的列号表
+队列非空时：
+    取出 (节点, 列号 c)，将节点值追加到第 c 列的列表
+    用 c 更新最小列和最大列
+    若有左孩子，先将 (左孩子, c − 1) 入队
+    若有右孩子，再将 (右孩子, c + 1) 入队
+从最小列到最大列逐列取出列表，依次加入结果并返回
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int val;
+	TreeNode left, right;
+	TreeNode(int val) { this.val = val; }
+}
+
+class Solution {
+	private record Position(TreeNode node, int column) {}
+
+	public List<List<Integer>> verticalOrder(TreeNode root) {
+		List<List<Integer>> result = new ArrayList<>();
+		if (root == null) return result;
+		Map<Integer, List<Integer>> columns = new HashMap<>();
+		Queue<Position> queue = new ArrayDeque<>();
+		queue.add(new Position(root, 0));
+		int min = 0, max = 0;
+		while (!queue.isEmpty()) {
+			Position pos = queue.remove();
+			TreeNode node = pos.node();
+			int c = pos.column();
+			columns.computeIfAbsent(c, k -> new ArrayList<>()).add(node.val);
+			min = Math.min(min, c);
+			max = Math.max(max, c);
+			if (node.left != null) queue.add(new Position(node.left, c - 1));
+			if (node.right != null) queue.add(new Position(node.right, c + 1));
+		}
+		for (int c = min; c <= max; c++) result.add(columns.get(c));
+		return result;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 from left to right  Not need to sort it by value of the node
 
@@ -23,7 +83,7 @@ Time Complexity: O(NlogN) where NN is the number of nodes in the tree.
   Space Complexity: O(N) where NN is the number of nodes in the tree.
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

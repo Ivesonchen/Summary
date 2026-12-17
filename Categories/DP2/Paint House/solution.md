@@ -22,7 +22,48 @@ Find the minimum cost to paint all houses.
 
 - All costs are positive integers.
 
-## Approach
+## 推荐算法
+
+**分别记录以红、蓝、绿结尾的最低总价**
+
+按房屋顺序处理，三个状态表示涂完当前前缀且末间为指定颜色时的最低总价。空前缀的费用都是 0。如果本间涂红，前一间只能是蓝或绿，取两者中较低的总价再加本间的红色费用。其余颜色同理。三项新费用都算完再覆盖旧值，避免用到本间刚更新的状态。
+
+时间 O(n)，额外空间 O(1)，不改写费用矩阵。
+
+## 伪代码
+
+```text
+红、蓝、绿三种结尾的最低总价都设为 0
+逐间读取三种颜色的费用：
+    新红 ← 本间红色费用 + 较小值(蓝, 绿)
+    新蓝 ← 本间蓝色费用 + 较小值(红, 绿)
+    新绿 ← 本间绿色费用 + 较小值(红, 蓝)
+    同时把红、蓝、绿换成新红、新蓝、新绿
+返回三项总价中的最小值
+```
+
+## Solution
+
+```java
+class Solution {
+	public int minCost(int[][] costs) {
+		long red = 0, blue = 0, green = 0;
+		for (int[] row : costs) {
+			long nextRed = row[0] + Math.min(blue, green);
+			long nextBlue = row[1] + Math.min(red, green);
+			long nextGreen = row[2] + Math.min(red, blue);
+			red = nextRed;
+			blue = nextBlue;
+			green = nextGreen;
+		}
+		return Math.toIntExact(Math.min(red, Math.min(blue, green)));
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 stright forward   画出来一个二维数组 n 行 3 列
@@ -30,7 +71,7 @@ stright forward   画出来一个二维数组 n 行 3 列
 
 太复杂
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

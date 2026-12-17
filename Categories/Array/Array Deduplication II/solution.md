@@ -19,7 +19,45 @@ Given a sorted integer array, remove duplicate elements. For each group of eleme
 {1, 2, 2, 3, 3, 3} → {1, 2, 2, 3, 3}
 ```
 
-## Approach
+## 推荐算法
+
+**有序数组每个值最多保留两份，检查已写前缀的倒数第二项**
+
+已写部分仍然有序。如果当前数等于倒数第二项，夹在两者之间的末项也只能是这个数，说明已经保留了两份。否则还可以写入，不必额外统计频次。
+
+时间 O(n)，额外工作空间 O(1)，返回 m 个数的前缀副本占 O(m) 空间。
+
+## 伪代码
+
+```text
+写入位置 ← 0
+按原顺序读取 x：
+    如果已写满两项或更多，且倒数第二项等于 x，跳过 x
+    在写入位置存放 x
+    写入位置前进一步
+返回原数组从开头到写入位置之前的副本
+```
+
+## Solution
+
+```java
+import java.util.Arrays;
+
+class Solution {
+    public int[] dedup(int[] array) {
+        int write = 0;
+        for (int x : array) {
+            if (write >= 2 && array[write - 2] == x) continue;
+            array[write++] = x;
+        }
+        return Arrays.copyOf(array, write);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 使用 hashmap 来进行计数     注意 null 值 的比较     end 指针开始走  对于每个新位置 检测计数器是不是 小于2  如果是 复制和更新计数器  如果不是 进入下一个end位置
@@ -27,7 +65,7 @@ Given a sorted integer array, remove duplicate elements. For each group of eleme
 
 O(n) O(n)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

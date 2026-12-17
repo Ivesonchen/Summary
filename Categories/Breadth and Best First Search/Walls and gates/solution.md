@@ -28,7 +28,64 @@ After running your function, the 2D grid should be:
   0  -1   3   4
 ```
 
+## 推荐算法
+
+**把所有门作为第 0 层，向空房间扩展**
+
+从房间走到门和从门走到房间的距离相同。所有门一起做广度优先搜索，最早进入某房间的一定是最近的门。只给值为 INF 的房间写距离，写完就算访问过了。墙、门和到不了的房间都保持原值。
+
+时间 O(mn)，队列最坏占用 O(mn) 额外空间，距离直接写回 m 行 n 列的输入。
+
+## 伪代码
+
+```text
+若没有行，直接返回原矩阵
+遍历房间，把所有值为 0 的门入队
+当队列不空：
+    取出位置 p
+    对 p 的每个界内四邻格 q：
+        若 q 的值不是 INF，跳过
+        房间[q] ← 房间[p] + 1
+        把 q 入队
+返回更新后的原矩阵
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    private record Room(int row, int col) {}
+
+    public int[][] wallsAndGates(int[][] rooms) {
+        if (rooms.length == 0) return rooms;
+        int m = rooms.length, n = rooms[0].length;
+        Queue<Room> queue = new ArrayDeque<>();
+        for (int r = 0; r < m; r++) {
+            for (int c = 0; c < n; c++) {
+                if (rooms[r][c] == 0) queue.add(new Room(r, c));
+            }
+        }
+        int[] dir = {0, 1, 0, -1, 0};
+        while (!queue.isEmpty()) {
+            Room p = queue.remove();
+            for (int d = 0; d < 4; d++) {
+                int r = p.row + dir[d], c = p.col + dir[d + 1];
+                if (r < 0 || r >= m || c < 0 || c >= n) continue;
+                if (rooms[r][c] != Integer.MAX_VALUE) continue;
+                rooms[r][c] = rooms[p.row][p.col] + 1;
+                queue.add(new Room(r, c));
+            }
+        }
+        return rooms;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

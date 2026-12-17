@@ -43,11 +43,54 @@ Example 3:
 "9,#,#,1"
 Return false
 
-## Approach
+## 推荐算法
+
+**从一个根位置开始，统计还有多少位置待填**
+
+每个记号都要占用一个位置。整数节点又提供左右两个位置，空标记 # 不提供。若序列还没读完就没有位置，说明多了节点。若读完还剩位置，说明少了节点。题目保证记号格式合法，不必转换整数或建树。
+
+设 L 为字符串长度。时间 O(L)，直接扫描逗号分隔的各项，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若输入为空，返回假
+待填位置 ← 1
+从左到右逐项扫描，负号和多位数字都属于同一项：
+    若待填位置已经为 0，返回假
+    当前项占一个位置，待填位置减一
+    若当前项不是 #，再加两个孩子位置
+    跳过本项剩余字符和分隔逗号
+返回待填位置是否恰好为 0
+```
+
+## Solution
+
+```java
+class Solution {
+	public boolean isValidSerialization(String preorder) {
+		if (preorder == null || preorder.isEmpty()) return false;
+		int slots = 1;
+		int i = 0;
+		while (i < preorder.length()) {
+			if (slots == 0) return false;
+			slots--;
+			if (preorder.charAt(i) != '#') slots += 2;
+			while (i < preorder.length() && preorder.charAt(i) != ',') i++;
+			i++;
+		}
+		return slots == 0;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 using a stack, scan left to right case 1: we see a number, just push it to the stack case 2: we see #, check if the top of stack is also # if so, pop #, pop the number in a while loop, until top of stack is not # if not, push it to stack in the end, check if stack size is 1, and stack top is #
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

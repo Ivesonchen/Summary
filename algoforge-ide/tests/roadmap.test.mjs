@@ -120,4 +120,21 @@ test('the disk tree resolves the checked-in roadmap in source order', async (t) 
   assert.equal(dp.problems.find((item) => item.title === 'House Robber II').topic, '15.1 1-D linear 一维线性');
   const { total } = roadmapProgress(chapters, new Set());
   t.diagnostic(`${tree.size} indexed problems, ${chapters.length} chapters, ${problems.length} links, ${total} folders`);
+
+  await t.test('each exercise opens a Chinese explanation and pseudocode before the Java solution', async () => {
+    for (const file of new Set(files)) {
+      assert.ok(file.endsWith('/solution.md'), file);
+      const lesson = await store.getFile(file);
+      assert.equal(lesson.codeExt, 'java', file);
+      const text = lesson.content.replace(/\r\n/g, '\n');
+      const algorithm = text.indexOf('\n## 推荐算法\n');
+      const steps = text.indexOf('\n## 伪代码\n');
+      const java = text.indexOf('\n## Solution\n');
+      assert.ok(algorithm >= 0 && algorithm < steps && steps < java, file);
+      assert.match(text.slice(algorithm, steps), /时间[\s\S]*空间/, file);
+      const pseudocode = text.slice(steps, java).match(/```text\n([\s\S]*?)\n```/);
+      assert.ok(pseudocode && /\p{Script=Han}/u.test(pseudocode[1]), file);
+      assert.ok(pseudocode[1].split('\n').filter((line) => line.trim()).length >= 3, file);
+    }
+  });
 });

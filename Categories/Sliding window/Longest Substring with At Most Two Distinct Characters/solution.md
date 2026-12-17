@@ -9,7 +9,59 @@
 
 Given a string s , find the length of the longest substring t that contains at most 2 distinct characters. Example 1: Input: "eceba" Output: 3 Explanation: t is "ece" which its length is 3. Example 2: Input: "ccaabbb" Output: 5 Explanation: t is "aabbb" which its length is 5.
 
+## 推荐算法
+
+**遇到第三种字符时，只保留末尾的同字符段**
+
+窗口至多含两种字符。新字符若是第三种，旧窗口中能与它相连的最长部分就是末尾那段相同字符。再往左一步便会包含三种。记住最后一种字符、另一种字符和末段长度，就能直接确定新的窗口长度。
+
+按码点扫描，串长为 n。时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若串为 null，返回 0
+末字符和另一字符都设为未出现，末段长度、窗口长度和答案都设为 0
+依次读入码点 c：
+    若 c 是窗口已有的两种字符之一，窗口长度加一
+    否则窗口长度 ← 末段长度 + 1
+    若 c 等于末字符，末段长度加一
+    否则把原末字符记为另一字符，令 c 成为末字符，末段长度重置为 1
+    用窗口长度更新答案
+返回答案
+```
+
 ## Solution
+
+```java
+import java.util.PrimitiveIterator;
+
+class Solution {
+    public int lengthOfLongestSubstringTwoDistinct(String s) {
+        if (s == null) return 0;
+        int last = -1, other = -1;
+        int run = 0, size = 0, best = 0;
+        PrimitiveIterator.OfInt chars = s.codePoints().iterator();
+        while (chars.hasNext()) {
+            int c = chars.nextInt();
+            size = (c == last || c == other) ? size + 1 : run + 1;
+            if (c == last) {
+                run++;
+            } else {
+                other = last;
+                last = c;
+                run = 1;
+            }
+            best = Math.max(best, size);
+        }
+        return best;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

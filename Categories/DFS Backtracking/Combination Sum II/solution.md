@@ -28,7 +28,64 @@
 - Time: every level has 1 less element to choose, worst case is: cannot find any solution over all combinations: O(m!)
 - Time: Same as `subsetII`, pick/not=pick an item as we go, no reuse of item. Worst case: all unique items in the set. O(2^n)
 
-## Approach
+## 推荐算法
+
+**按下标向后选一次，在同一层跳过相同的候选值**
+
+这里每个位置只能用一次，所以选完 i 必须从 i+1 继续。排序后，一层里只用最靠前的那个 1 开始分支，避免重复组合。进入下一层后，剩下的 1 又能选，因此不会漏掉 [1,1,6]。
+
+设候选数有 n 个，答案总长度为 S。每个位置最多选一次，时间上界 O(n·2^n)，含排序和复制。数组副本、路径和递归栈共占 O(n) 额外空间，结果占 O(S) 空间。
+
+## 伪代码
+
+```text
+若数组缺失、为空或目标值不为正，沿用原约定返回空列表
+把数组副本排序，调用搜索(0, 目标值)
+搜索(起点, 还需的和)：
+    若还需的和为 0，保存当前组合副本并返回
+    从起点往后检查每个下标 i：
+        若当前值太大，结束循环
+        若 i 不是本层起点且值等于前一个值，跳过
+        选入当前值，搜索(i+1, 还需的和−当前值)
+        取消这次选择
+返回不重复的组合
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<List<Integer>> combinationSum2(int[] candidates, int target) {
+        List<List<Integer>> result = new ArrayList<>();
+        if (candidates == null || candidates.length == 0 || target <= 0) return result;
+        int[] a = candidates.clone();
+        Arrays.sort(a);
+        search(a, 0, target, new ArrayList<>(), result);
+        return result;
+    }
+
+    private void search(int[] a, int start, long remaining, List<Integer> path,
+                        List<List<Integer>> result) {
+        if (remaining == 0) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = start; i < a.length; i++) {
+            if (a[i] > remaining) break;
+            if (i > start && a[i] == a[i - 1]) continue;
+            path.add(a[i]);
+            search(a, i + 1, remaining - a[i], path, result);
+            path.remove(path.size() - 1);
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Given a collection of candidate numbers (candidates) and a target number (target), find all unique combinations in candidates where the candidate numbers sums to target. Each number in candidates may only be used once in the combination.
 
@@ -74,7 +131,7 @@ Input: candidates = [2,5,2,1,2], target = 5,
 - do target - val to track, and when target == 0, that’s a solution
 - dfs(curr index i), instead of (i + 1): allows reuse of item
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

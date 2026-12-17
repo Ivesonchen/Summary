@@ -19,7 +19,52 @@ Given a string, replace adjacent, repeated characters with the character followe
 
 - “abbcccdeee” → “ab2c3de3”
 
+## 推荐算法
+
+**逐段统计相邻的相同字母，单个字母不写次数**
+
+只合并连续的一段，不能把隔开的同一字母合并。找到一段之后只写一次字母，段长大于一才追加十进制次数。本题没有把次数限制在一位数，连续十二个 a 要写成 a12。
+
+输入长为 n，压缩后长为 r。时间 O(n)，扫描只用 O(1) 额外空间，构造和返回结果占 O(r + 1) 空间。
+
+## 伪代码
+
+```text
+段首指向第一个字母，结果为空
+只要段首还在串内：
+    从段首向右找到第一个不同字母或串尾
+    写入段首字母
+    段长 ← 停下的位置 − 段首
+    若段长大于一，追加完整的十进制段长
+    把停下的位置设为下一段的段首
+返回压缩串
+```
+
 ## Solution
+
+```java
+class Solution {
+    public String compress(String input) {
+        StringBuilder result = new StringBuilder();
+        int start = 0;
+        while (start < input.length()) {
+            int end = start + 1;
+            while (end < input.length() && input.charAt(end) == input.charAt(start)) {
+                end++;
+            }
+            result.append(input.charAt(start));
+            int count = end - start;
+            if (count > 1) result.append(count);
+            start = end;
+        }
+        return result.toString();
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

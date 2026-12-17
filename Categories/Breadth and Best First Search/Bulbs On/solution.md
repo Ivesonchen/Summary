@@ -13,7 +13,47 @@ On the third round, you toggle every third bulb (turning on if it's off or turni
 
 Return the number of bulbs that are on after n rounds.
 
-## Approach
+## 推荐算法
+
+**按约数配对，二分求不超过 n 的完全平方数个数**
+
+编号为 x 的灯只在轮次整除 x 时翻转。约数 d 和 x÷d 通常成对，两次翻转正好抵消。只有完全平方数的平方根会与自己配对，少翻转一次，最后亮着。于是答案是最大的整数 r，使 r² 不超过 n。
+
+时间 O(log(n+1))，额外空间 O(1)。用 long 计算平方，避免 int 溢出。
+
+## 伪代码
+
+```text
+把可能的平方根范围设为闭区间 [0,n]
+当左端点小于右端点：
+    取偏右的中点 r
+    若 r² ≤ n，把左端点移到 r
+    否则把右端点移到 r−1
+返回左端点
+```
+
+## Solution
+
+```java
+class Solution {
+    public int bulbSwitch(int n) {
+        long low = 0, high = n;
+        while (low < high) {
+            long mid = low + (high - low + 1) / 2;
+            if (mid * mid <= n) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        return (int) low;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Before we take a jump to the solution, let's first try to clear out what exactly the problem is talking about:
 
@@ -23,7 +63,7 @@ as for primes, they only have 1 and itself as their factors, even-operation numb
 
 Space cost O(1) Time cost O(1)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

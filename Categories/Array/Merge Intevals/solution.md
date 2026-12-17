@@ -24,7 +24,51 @@ Output: [[1,5]]
 Explanation: Intervals [1,4] and [4,5] are considered overlapping.
 ```
 
+## 推荐算法
+
+**按左端点排序，向右扩展最后一个闭区间**
+
+下一个区间从当前右端点或更早的位置开始，就与当前区间相交。取两个右端点的较大值可避免被包含的小区间缩短结果。若中间有空隙，后续区间起点只会更晚，可以另开一段。
+
+时间 O(n log n)，排序副本占 O(n) 额外空间。若合并成 p 段，结果和收集这些段的列表占 O(p) 空间。
+
+## 伪代码
+
+```text
+把区间副本按左端点升序排列，结果 ← 空列表
+逐个读取区间 [左, 右]：
+    如果结果为空，或左严格大于末段右端点：
+        将 [左, 右] 的副本作为新的一段
+    否则用右和末段右端点的较大值更新末段
+将结果转成二维数组并返回
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public int[][] merge(int[][] intervals) {
+        int[][] sorted = intervals.clone();
+        Arrays.sort(sorted, Comparator.comparingInt(a -> a[0]));
+        List<int[]> merged = new ArrayList<>();
+        for (int[] interval : sorted) {
+            if (merged.isEmpty() || interval[0] > merged.get(merged.size() - 1)[1]) {
+                merged.add(interval.clone());
+            } else {
+                int[] last = merged.get(merged.size() - 1);
+                last[1] = Math.max(last[1], interval[1]);
+            }
+        }
+        return merged.toArray(int[][]::new);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

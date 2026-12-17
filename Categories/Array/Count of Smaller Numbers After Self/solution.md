@@ -25,13 +25,60 @@ A = { 4, 1, 3, 2 }, we should get B = { 3, 0, 1, 0 }.
 
 - time complexity = O(nlogn).
 
-## Approach
+## 推荐算法
+
+**从右向左扫描，用树状数组查询更小值的个数**
+
+题目把值限定在 1 到 n，可以直接用值作下标。处理 x 之前，树状数组只记录它右侧元素的频次。查询前 x − 1 个值的总频次就排除了相等元素。树中下标 j 管理以 j 结尾的一段，段长是 j 的最低位 1 所代表的数。
+
+时间 O(n log n)，每次查询或更新跳过一整段。树状数组占 O(n) 额外空间，答案数组另占 O(n)。
+
+## 伪代码
+
+```text
+创建全零的树状数组和答案数组
+从最后一个下标向前处理每个值 x：
+    令 j ← x − 1，从严格小于 x 的值开始查询
+    当 j > 0 时：
+        将树中 j 处的计数加入当前位置的答案
+        j 减去其最低位 1 所代表的数
+    令 j ← x，把 x 记入所有包含它的统计段
+    当 j 在 1 到 n 内时：
+        树中 j 处的计数加一，j 加上其最低位 1 所代表的数
+返回按原下标保存的答案
+```
+
+## Solution
+
+```java
+class Solution {
+    public int[] countArray(int[] array) {
+        int n = array.length;
+        int[] tree = new int[n + 1];
+        int[] counts = new int[n];
+        for (int i = n - 1; i >= 0; i--) {
+            int x = array[i];
+            for (int j = x - 1; j > 0; j -= j & -j) {
+                counts[i] += tree[j];
+            }
+            for (int j = x; j > 0 && j <= n; j += j & -j) {
+                tree[j]++;
+            }
+        }
+        return counts;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
     BST tree insert O(logn)
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

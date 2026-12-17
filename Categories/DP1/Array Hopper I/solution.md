@@ -23,11 +23,48 @@ Given an array A of non-negative integers, you are initially positioned at index
 {2, 1, 1, 0, 2}, we are not able to reach the end of array
 ```
 
-## Approach
+## 推荐算法
+
+**贪心扩展从起点可达的最远下标**
+
+每次可以跳不超过上限的任意距离，因此所有可达下标组成一段连续前缀。起初只确认下标 0 可达。在这段前缀内从左到右检查每个起跳点，并扩大右界。如果扫描位置已经超过右界，前面的点都不能跳过这个缺口，后面的跳力也用不上。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+最远可达下标 ← 0
+从起点开始依次考察下标 i：
+    如果 i 已超过最远可达下标，返回假
+    用 i + array[i] 尝试扩大最远可达下标
+    如果已覆盖末下标，返回真
+扫描结束仍未到达末下标，返回假
+```
+
+## Solution
+
+```java
+class Solution {
+	public boolean canJump(int[] array) {
+		long farthest = 0;
+		for (int i = 0; i < array.length; i++) {
+			if (i > farthest) return false;
+			farthest = Math.max(farthest, (long) i + array[i]);
+			if (farthest >= array.length - 1) return true;
+		}
+		return false;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Option1 推动一个fastest的挡板 如果可以到达 (array.length - 1) 就说明可以return true 如果 到达 位置i 之后 新更新的fastest 没有大于 位置i ( <= i ) 就可以停止了
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

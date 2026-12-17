@@ -28,7 +28,66 @@ Return [[0, 1], [1, 0], [3, 2], [2, 4]]
 The palindromes are ["dcbaabcd", "abcddcba", "slls", "llssssll"]
 ```
 
-## Approach
+## 推荐算法
+
+**枚举回文前缀和后缀，用反转词表查另一半**
+
+把一个词切成 A 和 B。若 A 是回文，在词前接上 B 的逆序就能组成回文。若 B 是回文，则可在词后接上 A 的逆序。任何合法词对都能按较短词的长度在较长词上这样切分。等长的词对只用第一种情况生成，避免重复。
+
+有 n 个互异的词，词长为 Lᵢ，返回 r 对。计入回文检查和构造查询串，时间平均 O(n + ∑ Lᵢ² + r)，额外空间 O(n + ∑ Lᵢ)，结果空间 O(r)。
+
+## 伪代码
+
+```text
+把每个词按码点反转，用反转串作键记录原下标
+对每个词 i，枚举从词首到词尾的所有切点，得到前段 A、后段 B：
+    若从两端向内比较确认 A 是回文：
+        用 B 查表，若找到不同于 i 的下标 j，加入有序对 (j, i)
+    若 B 非空且是回文：
+        用 A 查表，若找到不同于 i 的下标 j，加入有序对 (i, j)
+返回所有有序对
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<List<Integer>> palindromePairs(String[] words) {
+        Map<String, Integer> reversed = new HashMap<>();
+        for (int i = 0; i < words.length; i++) {
+            reversed.put(new StringBuilder(words[i]).reverse().toString(), i);
+        }
+        List<List<Integer>> pairs = new ArrayList<>();
+        for (int i = 0; i < words.length; i++) {
+            int[] a = words[i].codePoints().toArray();
+            for (int cut = 0; cut <= a.length; cut++) {
+                if (palindrome(a, 0, cut - 1)) {
+                    Integer j = reversed.get(new String(a, cut, a.length - cut));
+                    if (j != null && j != i) pairs.add(List.of(j, i));
+                }
+                if (cut < a.length && palindrome(a, cut, a.length - 1)) {
+                    Integer j = reversed.get(new String(a, 0, cut));
+                    if (j != null && j != i) pairs.add(List.of(i, j));
+                }
+            }
+        }
+        return pairs;
+    }
+
+    private boolean palindrome(int[] a, int left, int right) {
+        while (left < right) {
+            if (a[left++] != a[right--]) return false;
+        }
+        return true;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 There are several cases to be considered that isPalindrome(s1 + s2):
 
@@ -46,7 +105,7 @@ Case 4: Similiar to case3. If s1[cut+1: ] is palindrome and there exists s2 is t
 
 To make the search faster, build a HashMap to store the String-idx pairs.
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

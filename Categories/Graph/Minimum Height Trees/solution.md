@@ -55,7 +55,70 @@ return [3, 4]
 
 - https://github.com/grandyang/leetcode/issues/310
 
+## 推荐算法
+
+**每轮同时删去一层叶子，留下树的中心**
+
+树有三个或更多节点时，叶子作为根比它的邻居更高。删去所有叶子后，每个剩余节点到最远节点的距离都减少 1，所以最优根不变。必须一起删完同一层，最后剩下的一个或两个节点就是所有最优根。
+
+树有 n 个节点、n−1 条边。每个节点至多入队一次，时间 O(n)，邻接表、度数和队列占 O(n) 额外空间。
+
+## 伪代码
+
+```text
+若 n 为 0，返回空列表；若 n 为 1，返回 [0]
+建无向邻接表并统计度数，所有度数为 1 的叶子入队
+剩余节点数 ← n
+当剩余节点数大于 2：
+    记录本层叶子数，从剩余节点数中扣除
+    只移除本层的叶子，每移除一片就把它的度数置 0
+        对每个还在树中的邻居，度数减 1，降到 1 时放入下一层
+返回队列里剩下的节点
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<Integer> findMinHeightTrees(int n, int[][] edges) {
+        if (n == 0) return new ArrayList<>();
+        if (n == 1) return List.of(0);
+        List<List<Integer>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+        int[] degree = new int[n];
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1];
+            graph.get(u).add(v);
+            graph.get(v).add(u);
+            degree[u]++;
+            degree[v]++;
+        }
+        Queue<Integer> leaves = new ArrayDeque<>();
+        for (int u = 0; u < n; u++) {
+            if (degree[u] == 1) leaves.add(u);
+        }
+        int remaining = n;
+        while (remaining > 2) {
+            int layer = leaves.size();
+            remaining -= layer;
+            for (int i = 0; i < layer; i++) {
+                int leaf = leaves.remove();
+                degree[leaf] = 0;
+                for (int v : graph.get(leaf)) {
+                    if (degree[v] > 0 && --degree[v] == 1) leaves.add(v);
+                }
+            }
+        }
+        return new ArrayList<>(leaves);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

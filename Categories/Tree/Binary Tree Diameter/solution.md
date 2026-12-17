@@ -25,11 +25,63 @@ If there does not exist any such paths, return 0.
 
 - The diameter of this tree is 4 (2 → 5 → 11 → 14)
 
-## Approach
+## 推荐算法
+
+**后序同时计算到叶子的高度和两叶之间的最长路径**
+
+这里按节点数计长，两个端点都必须是叶子。只有左右子树都非空，才能用左右高度加一组成经过当前节点的候选路径。传给父节点的高度只能沿一侧延伸，而子树里已经找到的直径也要保留。
+
+时间 O(n)，递归栈和沿途保留的结果共占 O(h) 空间，h 是树高。
+
+## 伪代码
+
+```text
+统计(节点)：
+    空树返回 (高度 0, 直径 0)
+    先统计左子树，再统计右子树，各得到一对高度和直径
+    最长 ← 两侧直径中较大者
+    若两侧高度都大于 0：
+        最长 ← max(最长, 左高 + 1 + 右高)
+    返回 (1 + max(左高, 右高), 最长)
+返回根的直径，若找不到两片不同的叶子则为 0
+```
+
+## Solution
+
+```java
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	private record Stats(int height, int diameter) {}
+
+	public int diameter(TreeNode root) {
+		return measure(root).diameter();
+	}
+
+	private Stats measure(TreeNode node) {
+		if (node == null) return new Stats(0, 0);
+		Stats left = measure(node.left);
+		Stats right = measure(node.right);
+		int best = Math.max(left.diameter(), right.diameter());
+		if (left.height() > 0 && right.height() > 0) {
+			best = Math.max(best, left.height() + 1 + right.height());
+		}
+		return new Stats(1 + Math.max(left.height(), right.height()), best);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 leaf node  到 leaf node
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

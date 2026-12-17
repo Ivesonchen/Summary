@@ -27,11 +27,54 @@ to
 9   6 3   1
 ```
 
-## Approach
+## 推荐算法
+
+**先翻转两棵子树，再交换它们的根**
+
+每个节点都要交换左右方向。先保存原左子树翻转后的根，等原右子树也翻转好，再交叉接回。只改孩子指针，节点的值和整棵树的根都不变。
+
+时间 O(n)，递归栈空间 O(h)，h 是树高。原地修改，不创建新节点。
+
+## 伪代码
+
+```text
+翻转(节点)：
+    若为空，返回空
+    左 ← 翻转原左孩子得到的根
+    右 ← 翻转原右孩子得到的根
+    把右接到当前节点左边，把左接到右边
+    返回当前节点
+返回翻转(根)
+```
+
+## Solution
+
+```java
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public TreeNode invertTree(TreeNode root) {
+		if (root == null) return null;
+		TreeNode left = invertTree(root.left);
+		TreeNode right = invertTree(root.right);
+		root.left = right;
+		root.right = left;
+		return root;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 DFS
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

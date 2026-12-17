@@ -25,13 +25,68 @@ Traverse an M * N 2D array in spiral order clock-wise starting from the top left
 the traversal sequence is [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
 ```
 
-## Approach
+## 推荐算法
+
+**交替走横段和竖段，每走完一段就缩短下一次的步数**
+
+从左上角左侧一格出发，第一次向右要走 n 步，再向下只需走 m − 1 步，因为右上角已经读过。以后每次横走或竖走都比上一次同类路段少一步。走完右、下就改走左、上，直到某个方向没有可走的格子。
+
+时间 O(mn)，保存坐标、方向和剩余步数只需 O(1) 空间，遍历结果占 O(mn) 空间。
+
+## 伪代码
+
+```text
+答案 ← 空列表，若矩阵没有行或列就返回答案
+坐标 ← (0, −1)，横步数 ← 列数，竖步数 ← 行数 − 1
+方向 ← 正向，即向右、向下
+当横步数大于 0 时：
+    按当前方向横走指定步数，每步把到达的格子加入答案
+    横步数减一，若竖步数为 0 就结束
+    按当前方向竖走指定步数，每步记录到达的格子
+    竖步数减一，反转横向和纵向的方向
+返回答案
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<Integer> spiralOrder(int[][] matrix) {
+        List<Integer> result = new ArrayList<>();
+        if (matrix.length == 0 || matrix[0].length == 0) return result;
+        int r = 0, c = -1;
+        int horizontal = matrix[0].length, vertical = matrix.length - 1;
+        int direction = 1;
+        while (horizontal > 0) {
+            for (int step = 0; step < horizontal; step++) {
+                c += direction;
+                result.add(matrix[r][c]);
+            }
+            horizontal--;
+            if (vertical == 0) break;
+            for (int step = 0; step < vertical; step++) {
+                r += direction;
+                result.add(matrix[r][c]);
+            }
+            vertical--;
+            direction = -direction;
+        }
+        return result;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Thoughts:
 - Keep visited
 - keep moving until hit visited, then turn
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

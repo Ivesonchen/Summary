@@ -23,7 +23,44 @@ Determine if the characters of a given string are all unique.
     the characters used in "aba" are not unique
 ```
 
+## 推荐算法
+
+**用一个整数的 26 个二进制位记录小写字母**
+
+只需知道每个字母是否出现过，不需要出现次数。把 a 到 z 映射到第 0 到 25 位。新字母的标记已经亮起，就说明遇到了重复字符。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+已见标记 ← 0
+按顺序读取每个小写字母 c：
+    生成一个标记，只把第 c − 'a' 位置为 1
+    若该位已在已见标记中，返回假
+    否则把这一位合并到已见标记中
+所有字母都首次出现，返回真
+```
+
 ## Solution
+
+```java
+class Solution {
+    public boolean allUnique(String word) {
+        int seen = 0;
+        for (int i = 0; i < word.length(); i++) {
+            int mask = 1 << (word.charAt(i) - 'a');
+            if ((seen & mask) != 0) return false;
+            seen |= mask;
+        }
+        return true;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

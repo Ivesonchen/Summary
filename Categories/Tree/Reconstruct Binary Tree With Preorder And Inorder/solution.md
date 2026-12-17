@@ -45,7 +45,61 @@ The sequence [1, 2, #, 3, 4, #, #, #] represents the following binary tree:
     4
 ```
 
+## 推荐算法
+
+**用前序首项定根，用中序下标算出左右子树的范围**
+
+键互不重复，中序中根的左边恰好是左子树。知道这段有多少个节点，就能从前序的根后面跳过整段左子树，找到右子树的起点。递归只传下标，不复制数组。
+
+用哈希表查位置，平均时间 O(n)。下标表占 O(n) 空间，递归栈占 O(h)，新树占 O(n)，h 是树高。
+
+## 伪代码
+
+```text
+把每个键在中序数组中的位置存入表
+建树(前序起点 p, 中序区间 [左, 右))：
+    若区间为空，返回空
+    用前序第 p 项建根，在表中查到它的中序位置 m
+    左侧节点数 ← m − 左
+    根的左孩子 ← 建树(p + 1, [左, m))
+    根的右孩子 ← 建树(p + 1 + 左侧节点数, [m + 1, 右))
+    返回接好孩子的根
+返回建树(0, [0, n))
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public TreeNode reconstruct(int[] inOrder, int[] preOrder) {
+		Map<Integer, Integer> pos = new HashMap<>();
+		for (int i = 0; i < inOrder.length; i++) pos.put(inOrder[i], i);
+		return build(preOrder, pos, 0, 0, inOrder.length);
+	}
+
+	private TreeNode build(int[] pre, Map<Integer, Integer> pos, int p, int lo, int hi) {
+		if (lo == hi) return null;
+		TreeNode root = new TreeNode(pre[p]);
+		int mid = pos.get(root.key);
+		int leftSize = mid - lo;
+		root.left = build(pre, pos, p + 1, lo, mid);
+		root.right = build(pre, pos, p + 1 + leftSize, mid + 1, hi);
+		return root;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

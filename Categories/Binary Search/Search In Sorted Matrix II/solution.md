@@ -29,13 +29,53 @@ target = 5, return {1, 2}
 target = 7, return {-1, -1}
 ```
 
-## Approach
+## 推荐算法
+
+**从右上角出发，每次排除一行或一列**
+
+行和列各自有序，换行后数值却可能变小，不能直接展开二分。在剩余矩形中，右上角是本行最大值，也是本列最小值。它偏小时整行都太小，偏大时整列都太大。
+
+m 行、n 列，时间 O(m + n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+矩阵没有行或没有列时，返回 [-1, -1]
+从第一行的最后一列开始
+只要还在矩阵内：
+	若当前值等于目标，返回当前行号和列号
+	若当前值小于目标，下移一行
+	否则左移一列
+走出矩阵，返回 [-1, -1]
+```
+
+## Solution
+
+```java
+class Solution {
+	public int[] search(int[][] matrix, int target) {
+		if (matrix.length == 0 || matrix[0].length == 0) return new int[]{-1, -1};
+		int row = 0, col = matrix[0].length - 1;
+		while (row < matrix.length && col >= 0) {
+			int value = matrix[row][col];
+			if (value == target) return new int[]{row, col};
+			if (value < target) row++;
+			else col--;
+		}
+		return new int[]{-1, -1};
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 We start search the matrix from top right corner, initialize the current position to top right corner, if the target is greater than the value in current position, then the target can not be in entire row of current position because the row is sorted, if the target is less than the value in current position, then the target can not in the entire column because the column is sorted too. We can rule out one row or one column each time, so the time complexity is O(m+n).
 
 Time O(m + n) Space O(1)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

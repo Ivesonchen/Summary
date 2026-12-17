@@ -15,11 +15,52 @@ interface ImmutableListNode {
 };
 ```
 
-## Approach
+## 推荐算法
+
+**用栈保存只读节点，按相反顺序调用打印接口**
+
+节点不允许改动，也没有读取数值的接口。保存节点引用而不复制内容，最后访问的节点就能最先打印。用显式栈还能避免很长的链引发递归栈溢出。
+
+时间 O(n)，额外空间 O(n)。
+
+## 伪代码
+
+```text
+准备一个空栈，从表头出发
+沿 getNext 向后，把遇到的每个节点压入栈
+栈顶此时是原链的最后一个节点
+只要栈里还有节点，取出栈顶并调用它的 printValue
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+interface ImmutableListNode {
+    void printValue();
+    ImmutableListNode getNext();
+}
+
+class Solution {
+    public void printLinkedListInReverse(ImmutableListNode head) {
+        Deque<ImmutableListNode> stack = new ArrayDeque<>();
+        while (head != null) {
+            stack.push(head);
+            head = head.getNext();
+        }
+        while (!stack.isEmpty()) stack.pop().printValue();
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Recursive
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

@@ -29,7 +29,61 @@ Input: isConnected = [[1,0,0],[0,1,0],[0,0,1]]
 
 Output: 3
 
+## 推荐算法
+
+**直接沿邻接矩阵做深度优先搜索，统计启动次数**
+
+一行代表一座城市，列下标就是可能的邻居。沿着值为 1 的位置继续搜索，可以把间接相连的城市也归入同一个省。城市一旦入栈就有了归属，不用撤销标记，对角线上的 1 也不会让它重复入栈。孤立城市单独算一个省。
+
+每座城市只展开一次，每次扫描 n 列。时间 O(n²)，访问表和显式栈占 O(n) 额外空间。
+
+## 伪代码
+
+```text
+令所有城市都未访问，省份数 ← 0
+逐个检查城市 i：
+    若 i 已有归属，跳过
+    省份数加 1，标记 i 并压栈
+    当栈不空：
+        弹出城市 u，逐列查看矩阵第 u 行
+            如果 M[u][v] 为 1 且 v 未访问，标记 v 并压栈
+返回省份数
+```
+
 ## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public int findCircleNum(int[][] M) {
+        int n = M.length;
+        boolean[] seen = new boolean[n];
+        Deque<Integer> stack = new ArrayDeque<>();
+        int provinces = 0;
+        for (int i = 0; i < n; i++) {
+            if (seen[i]) continue;
+            provinces++;
+            seen[i] = true;
+            stack.push(i);
+            while (!stack.isEmpty()) {
+                int u = stack.pop();
+                for (int v = 0; v < n; v++) {
+                    if (M[u][v] == 1 && !seen[v]) {
+                        seen[v] = true;
+                        stack.push(v);
+                    }
+                }
+            }
+        }
+        return provinces;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

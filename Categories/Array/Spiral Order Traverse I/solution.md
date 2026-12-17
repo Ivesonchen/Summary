@@ -25,13 +25,60 @@ Traverse an N * N 2D array in spiral order clock-wise starting from the top left
 the traversal sequence is [1, 2, 3, 6, 9, 8, 7, 4, 5]
 ```
 
-## Approach
+## 推荐算法
+
+**按方阵的同心圈遍历，每条边留出最后一个角**
+
+方阵一圈的四条边一样长。每条边都从自己的起点开始，在下一个角之前停下，让下一条边负责那个角。这样每个角恰好读一次。奇数阶方阵最后会单独剩下中心格。
+
+时间 O(n²)，只保留圈的起止下标，额外空间 O(1)，返回列表占 O(n²) 空间。
+
+## 伪代码
+
+```text
+答案 ← 空列表，起点 ← 0，终点 ← n − 1
+当起点小于终点时：
+    从左上角向右读上边，停在右上角之前
+    从右上角向下读右边，停在右下角之前
+    从右下角向左读下边，停在左下角之前
+    从左下角向上读左边，停在左上角之前
+    起点加一，终点减一，进入内圈
+如果起点等于终点，追加中心格
+返回答案
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<Integer> spiral(int[][] matrix) {
+        List<Integer> result = new ArrayList<>();
+        int first = 0, last = matrix.length - 1;
+        while (first < last) {
+            for (int c = first; c < last; c++) result.add(matrix[first][c]);
+            for (int r = first; r < last; r++) result.add(matrix[r][last]);
+            for (int c = last; c > first; c--) result.add(matrix[last][c]);
+            for (int r = last; r > first; r--) result.add(matrix[r][first]);
+            first++;
+            last--;
+        }
+        if (first == last) result.add(matrix[first][first]);
+        return result;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 recursion     because of it's N * N    we can control it by using offSet to write the recursion rule (Cycle by cycle)
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

@@ -21,7 +21,71 @@ Convert a non-negative integer into its English words representation.
 1234567    -> "One Million Two Hundred Thirty Four Thousand Five Hundred Sixty Seven"
 ```
 
+## 推荐算法
+
+**每三位一组，从高位到低位读出英文**
+
+英文的 Billion、Million、Thousand 每隔三位换一个单位。同一套百位和十位规则可以处理每组数字。整组为零就连单位一起跳过。10 到 19 直接查表，避免拼成十位词加个位词。只在两个词之间加一个空格。
+
+非负 int 最多分四组。若输出有 r 个字符，时间 O(r)，含拼接和输出的空间 O(r)。在题定的 32 位范围内，两者都有常数上界。
+
+## 伪代码
+
+```text
+若数字为零，返回 "Zero"
+从十亿、百万、千到个位组，依次取出至多三位的组值：
+    若组值为零，跳过这一组和它的单位
+    若有百位，写出百位数字的英文和 Hundred，保留后两位
+    若剩余数不小于 20，写出整十的英文，再保留个位
+    若剩余数不为零，查 1 到 19 的词表写出对应单词
+    若这一组有单位，写出单位
+用单个空格连接所有单词并返回
+```
+
 ## Solution
+
+```java
+import java.util.StringJoiner;
+
+class Solution {
+    private static final String[] SMALL = {
+        "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+        "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+        "Seventeen", "Eighteen", "Nineteen"
+    };
+    private static final String[] TENS = {
+        "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"
+    };
+    private static final String[] UNITS = {"Billion", "Million", "Thousand", ""};
+
+    public String numberToWords(int num) {
+        if (num == 0) return "Zero";
+        StringJoiner words = new StringJoiner(" ");
+        int divisor = 1_000_000_000;
+        for (String unit : UNITS) {
+            int group = num / divisor;
+            num %= divisor;
+            divisor /= 1000;
+            if (group == 0) continue;
+            if (group >= 100) {
+                words.add(SMALL[group / 100]).add("Hundred");
+                group %= 100;
+            }
+            if (group >= 20) {
+                words.add(TENS[group / 10]);
+                group %= 10;
+            }
+            if (group > 0) words.add(SMALL[group]);
+            if (!unit.isEmpty()) words.add(unit);
+        }
+        return words.toString();
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

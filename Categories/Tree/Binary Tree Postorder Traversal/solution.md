@@ -14,7 +14,56 @@
 post order:    左 右 root
 ```
 
-## Approach
+## 推荐算法
+
+**先按根、右、左遍历，再反转整个列表**
+
+后序要求左子树在右子树之前，根最后出现。把这个顺序倒过来，恰好能在弹出根时立刻记录它。先压左孩子让右孩子先出栈，最后只反转一次，避免反复在数组开头插入。
+
+时间 O(n)，辅助栈空间 O(h)，结果占 O(n)。h 是树高，反转直接在结果中完成。
+
+## 伪代码
+
+```text
+根非空时把根压入空栈，结果初始为空
+栈中还有节点时：
+    弹出一个节点，把它的值写到结果末尾
+    先压入非空的左孩子，再压入非空的右孩子
+把得到的根、右、左序列原地反转
+返回反转后的列表
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public List<Integer> postOrder(TreeNode root) {
+		List<Integer> order = new ArrayList<>();
+		Deque<TreeNode> stack = new ArrayDeque<>();
+		if (root != null) stack.push(root);
+		while (!stack.isEmpty()) {
+			TreeNode node = stack.pop();
+			order.add(node.key);
+			if (node.left != null) stack.push(node.left);
+			if (node.right != null) stack.push(node.right);
+		}
+		Collections.reverse(order);
+		return order;
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 树结构 从上往下走 注定了 先处理root那一层的数值   所以要用 addFirst
@@ -22,7 +71,7 @@ post order:    左 右 root
 stack 处理     先入左部分   后入右部分
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

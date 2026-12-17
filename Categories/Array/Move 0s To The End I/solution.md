@@ -22,11 +22,52 @@ The relative order of the elements in the original array does not need to be mai
 {1, 0, 3, 0, 1} --> {1, 3, 1, 0, 0} or {1, 1, 3, 0, 0} or {3, 1, 1, 0, 0}
 ```
 
-## Approach
+## 推荐算法
+
+**左右分区，用末端的数替换左边的零**
+
+题目允许改变非零数的相对顺序。遇到零就把它放到未处理区的末端，右边的零区扩大一格。换回来的数也可能是零，所以先不移动左指针。
+
+时间 O(n)，额外空间 O(1)，直接修改并返回原数组。
+
+## 伪代码
+
+```text
+左、右指向未处理区的首尾
+当左 ≤ 右时：
+    如果左端非零，左指针前进
+    否则：
+        把右端的数搬到左端，在右端写入零
+        右指针后退，下一轮重新检查左端
+返回原数组
+```
+
+## Solution
+
+```java
+class Solution {
+    public int[] moveZero(int[] array) {
+        int left = 0, right = array.length - 1;
+        while (left <= right) {
+            if (array[left] != 0) {
+                left++;
+            } else {
+                array[left] = array[right];
+                array[right--] = 0;
+            }
+        }
+        return array;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 这里用的是 找到0然后start 跟 index 交换
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

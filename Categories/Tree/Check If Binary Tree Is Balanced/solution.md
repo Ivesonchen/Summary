@@ -35,7 +35,54 @@ Check if a given binary tree is balanced. A balanced binary tree is one in which
 
 - What if the binary tree is null? Return true in this case.
 
+## 推荐算法
+
+**后序返回高度，发现失衡就返回负值**
+
+父节点既要知道左右高度，也要知道两棵子树各自是否平衡。高度不会是负数，所以用 −1 传递失衡信号。这样只算一次高度，也不会漏掉藏在深处的失衡节点。
+
+时间 O(n)，递归栈空间 O(h)，h 是树高。
+
+## 伪代码
+
+```text
+检查高度(节点)：
+    空树返回 0
+    先检查左孩子，若返回 −1，立即向上返回 −1
+    再检查右孩子，若返回 −1，也返回 −1
+    若两侧高度相差超过 1，返回 −1
+    否则返回 1 + 两侧较大的高度
+返回“检查高度(根) 不为 −1”
+```
+
 ## Solution
+
+```java
+class TreeNode {
+	int key;
+	TreeNode left, right;
+	TreeNode(int key) { this.key = key; }
+}
+
+class Solution {
+	public boolean isBalanced(TreeNode root) {
+		return height(root) != -1;
+	}
+
+	private int height(TreeNode node) {
+		if (node == null) return 0;
+		int left = height(node.left);
+		if (left == -1) return -1;
+		int right = height(node.right);
+		if (right == -1 || Math.abs(left - right) > 1) return -1;
+		return 1 + Math.max(left, right);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

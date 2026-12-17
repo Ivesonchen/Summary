@@ -9,11 +9,50 @@
 
 Given a sorted integer array, remove duplicate elements. For each group of elements with the same value keep only one of them. Do this in-place, using the left side of the original array and maintain the relative order of the elements of the array. Return the array after deduplication.
 
-## Approach
+## 推荐算法
+
+**在有序数组左侧原地保留每个值的第一份**
+
+相同值在有序数组中连成一段，只要比较当前值和最后写下的值就知道是否进入了新段。写入位置从不超过读取位置，所以压缩前缀不会覆盖还没读的数。
+
+时间 O(n)，原地压缩的额外空间 O(1)。Java 数组长度固定，返回长度为 m 的前缀副本另占 O(m) 空间。
+
+## 伪代码
+
+```text
+已写长度 ← 0
+顺序读取原数组中的每个值：
+    如果还没有写过，或当前值与已写末项不同：
+        把当前值写到下标为已写长度的位置
+        已写长度加一
+复制并返回已写前缀
+```
+
+## Solution
+
+```java
+import java.util.Arrays;
+
+class Solution {
+    public int[] dedup(int[] array) {
+        int size = 0;
+        for (int x : array) {
+            if (size == 0 || array[size - 1] != x) {
+                array[size++] = x;
+            }
+        }
+        return Arrays.copyOf(array, size);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 deduplication  想到 set的 特性  不太用想到 双指针的 奇淫技巧
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

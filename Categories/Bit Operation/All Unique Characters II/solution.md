@@ -23,7 +23,46 @@ Determine if the characters of a given string are all unique.
     "abA+\a88" contains duplicate characters
 ```
 
+## 推荐算法
+
+**把 256 个字符分成四组位图**
+
+字符范围扩大到 0 至 255，一个整数无法放下所有标记。用四个 64 位整数，每个字符先按编码除以 64 找到分组，再用余数确定组内位置。这样大小写和标点都有独立标记。
+
+时间 O(n)，额外空间 O(1)，位图固定占 256 位。
+
+## 伪代码
+
+```text
+把四个分组的所有位清零
+依次读取每个字符的编码 c：
+    分组 ← c 整除 64，位号 ← c 对 64 取余
+    查看该组的这一位，若已经置位，返回假
+    只把这一位置为 1，保留其他标记
+遍历结束没有重复，返回真
+```
+
 ## Solution
+
+```java
+class Solution {
+    public boolean allUnique(String word) {
+        long[] seen = new long[4];
+        for (int i = 0; i < word.length(); i++) {
+            int code = word.charAt(i);
+            int group = code / 64;
+            long mask = 1L << (code % 64);
+            if ((seen[group] & mask) != 0) return false;
+            seen[group] |= mask;
+        }
+        return true;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

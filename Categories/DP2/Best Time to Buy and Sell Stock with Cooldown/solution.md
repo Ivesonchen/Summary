@@ -21,7 +21,49 @@ maxProfit = 3
 transactions = [buy, sell, cooldown, buy, sell]
 ```
 
-## Approach
+## 推荐算法
+
+**买入时只用前天的空仓余额，留出一天冷冻期**
+
+每天结束时分别记录空仓和持股的最大余额。今天空仓，可能昨天就空仓，也可能今天卖出。今天持股，可能沿用昨天的持股，也可能今天买入。买入不能接在昨天的卖出之后，所以要从前天的空仓余额扣除今天的股价。按天向前计算，先算两个新状态再移动日期。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若没有价格，返回 0
+首日空仓余额 ← 0，首日持股余额 ← −首日价格，首日之前空仓余额 ← 0
+从第二天开始依次读取价格 p：
+    今日空仓 ← 较大值(昨日空仓, 昨日持股 + p)
+    今日持股 ← 较大值(昨日持股, 前天空仓 − p)
+    保留昨日空仓作为下一轮的前天空仓
+    用今日空仓和今日持股替换昨日的两项余额
+返回最后一天的空仓余额
+```
+
+## Solution
+
+```java
+class Solution {
+	public int maxProfit(int[] prices) {
+		if (prices.length == 0) return 0;
+		long cash = 0, hold = -(long) prices[0], twoDaysAgo = 0;
+		for (int i = 1; i < prices.length; i++) {
+			long nextCash = Math.max(cash, hold + prices[i]);
+			long nextHold = Math.max(hold, twoDaysAgo - prices[i]);
+			twoDaysAgo = cash;
+			cash = nextCash;
+			hold = nextHold;
+		}
+		return Math.toIntExact(cash);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 1. 定义状态
 	hold[i] : 第i天 hold股票的最大profit
@@ -44,7 +86,7 @@ transactions = [buy, sell, cooldown, buy, sell]
     Time: O(n)
     Space: O(n) ---> O(1)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

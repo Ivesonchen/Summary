@@ -15,7 +15,58 @@ Given two integers n and k, return all possible combinations of k numbers out of
 - Combination DFS. 画个图想想. 每次从1~n里面pick一个数字i
 - 因为下一层不能重新回去 [0~i]选，所以下一层recursive要从i+1开始选。
 
-## Approach
+## 推荐算法
+
+**按递增顺序选 k 个数，给剩余位置留够候选**
+
+每层选定组合中的下一个数 x，下一层只看比 x 大的数。若还需选 r 个数，连 x 自己在内至少要有 r 个候选，所以 x 最大只能到 n−r+1。这样每条保留下来的路径都能补成完整组合。
+
+令 U = C(n,k)。每个答案经过 k 层，含复制的时间和输出空间均为 O((k+1)U)，路径和调用栈另占 O(k+1) 空间。
+
+## 伪代码
+
+```text
+若 n ≤ 0 或 k 不在 0 到 n 之间，返回空列表
+从数字 1 开始，还需选 k 个数
+选择(起点, r)：
+    若 r 为 0，保存路径副本并返回
+    枚举从起点到 n−r+1 的每个数 x：
+        加入 x，调用选择(x+1, r−1)
+        删去末尾的 x，改试更大的数
+返回全部组合
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    public List<List<Integer>> combine(int n, int k) {
+        List<List<Integer>> result = new ArrayList<>();
+        if (n <= 0 || k < 0 || k > n) return result;
+        choose(1, n, k, new ArrayList<>(), result);
+        return result;
+    }
+
+    private void choose(int start, int n, int remaining, List<Integer> path,
+                        List<List<Integer>> result) {
+        if (remaining == 0) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int x = start; x <= n - remaining + 1; x++) {
+            path.add(x);
+            choose(x + 1, n, remaining - 1, path, result);
+            path.remove(path.size() - 1);
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Given two integers n and k, return all possible combinations of k numbers out of 1 ... n.
 
@@ -38,7 +89,7 @@ Given two integers n and k, return all possible combinations of k numbers out of
 
 dfs, for loop, track index, track size of list. once size met, add to result, also no need to further dfs. dfs: result,list, index, k, n
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

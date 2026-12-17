@@ -24,7 +24,47 @@ in order to get the maximal product of p[0]*p[1]* ... *p[m-1]? m is determined b
 n = 12, the max product is 3 * 3 * 3 * 3 = 81(cut the rope into 4 pieces with length of each is 3).
 ```
 
-## Approach
+## 推荐算法
+
+**固定第一段长度，比较剩余部分继续切和不再切的乘积**
+
+`best[i]` 表示长度 i 的绳子至少切一刀后的最大乘积。长度 1 不能再切，记为 0。每种合法切法都有一段最左边的成品，设其长度为 j，必须给右边留下至少 1。余段长 r，可以原样保留，也可以取 `best[r]`。按长度递增计算时，余段更短，答案已知。这样既保证首刀必切，又允许后面不切。
+
+时间 O(n²)，额外空间 O(n)，n 为绳长。乘积按原接口返回 `int`。
+
+## 伪代码
+
+```text
+最大乘积表初始为 0，长度 1 没有可行的切法
+从长度 i = 2 开始依次算到 n：
+    枚举成品第一段的长度 j 从 1 到 i−1：
+        剩余长度 r ← i−j
+        余段贡献 ← 较大值(r, best[r])
+        用 j × 余段贡献更新 best[i] 的最大值
+返回 best[n]
+```
+
+## Solution
+
+```java
+class Solution {
+	public int maxProduct(int length) {
+		int[] best = new int[length + 1];
+		for (int i = 2; i <= length; i++) {
+			for (int first = 1; first < i; first++) {
+				int rest = i - first;
+				int tail = Math.max(rest, best[rest]);
+				best[i] = Math.max(best[i], Math.multiplyExact(first, tail));
+			}
+		}
+		return best[length];
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
          size = 1m               M[1] = 1 or 0       //Or to be decided
@@ -55,7 +95,7 @@ n = 12, the max product is 3 * 3 * 3 * 3 = 81(cut the rope into 4 pieces with le
 
 Time O(n^2)  Space O(n)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

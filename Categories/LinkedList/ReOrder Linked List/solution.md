@@ -19,13 +19,77 @@ L = 1 -> 2 -> 3 -> 4 -> null, is reordered to 1 -> 4 -> 2 -> 3 -> null
 L = 1 -> 2 -> 3 -> null, is reordred to 1 -> 3 -> 2 -> null
 ```
 
-## Approach
+## 推荐算法
+
+**找中点、反转后半段、交替合并**
+
+目标顺序是从两端轮流取一个节点。单链表无法从尾部倒着走，所以先把后半段反转成可顺序读取的链。奇数长度时把中间节点留在前半段，最后它自然落在末尾。
+
+时间 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+若不足两个节点，直接返回
+用快慢指针找出前半段的尾节点，断开两段
+逐个摘下后半段的节点并头插，得到从尾到中的顺序
+在后半段还有节点时：
+    暂存两段各自的下一个节点
+    把后半段的首节点插到前半段当前节点之后
+    从两段各自暂存的位置继续
+返回原表头
+```
+
+## Solution
+
+```java
+class ListNode {
+    int value;
+    ListNode next;
+
+    ListNode(int value) {
+        this.value = value;
+    }
+}
+
+class Solution {
+    public ListNode reorder(ListNode head) {
+        if (head == null || head.next == null) return head;
+        ListNode slow = head, fast = head;
+        while (fast.next != null && fast.next.next != null) {
+            slow = slow.next;
+            fast = fast.next.next;
+        }
+        ListNode cur = slow.next, back = null;
+        slow.next = null;
+        while (cur != null) {
+            ListNode next = cur.next;
+            cur.next = back;
+            back = cur;
+            cur = next;
+        }
+        ListNode front = head;
+        while (back != null) {
+            ListNode a = front.next, b = back.next;
+            front.next = back;
+            back.next = a;
+            front = a;
+            back = b;
+        }
+        return head;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 findMid()  reverse(mid.next) mergeTwoLinkedList()   注意要把mid.next = null    前后两个链要断开
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

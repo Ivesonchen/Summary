@@ -15,7 +15,44 @@ Tags: Array Sort Similar Problems: (M) Sort Colors
 
 3 5 2 1 6 4 3 5 1 6 2 4
 
+## 推荐算法
+
+**逐对修正相邻关系，让奇数下标成为波峰**
+
+奇数下标的值应不小于左邻，偶数下标的值应不大于左邻。若一对不合要求，交换后前一项只会变成更低的波谷或更高的波峰，不会破坏已经满足的上一对关系。相等时不必交换。
+
+时间 O(n)，额外空间 O(1)，全程原地交换。
+
+## 伪代码
+
+```text
+从下标 1 开始逐个查看当前位置和左邻：
+    如果当前位置是奇数下标，检查它是否小于左邻
+    如果当前位置是偶数下标，检查它是否大于左邻
+    若对应条件成立，就交换这两个相邻元素
+处理完最后一对后结束，结果留在原数组
+```
+
 ## Solution
+
+```java
+class Solution {
+    public void wiggleSort(int[] nums) {
+        for (int i = 1; i < nums.length; i++) {
+            boolean peak = i % 2 == 1;
+            if (peak ? nums[i] < nums[i - 1] : nums[i] > nums[i - 1]) {
+                int x = nums[i];
+                nums[i] = nums[i - 1];
+                nums[i - 1] = x;
+            }
+        }
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 class Solution {

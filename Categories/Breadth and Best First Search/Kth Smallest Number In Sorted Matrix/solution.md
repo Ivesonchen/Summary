@@ -31,11 +31,58 @@ Given a matrix of size N x M. For each row the elements are sorted in ascending 
 
 - https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/solution/
 
-## Approach
+## 推荐算法
+
+**用最小堆归并矩阵的有序行**
+
+每行只把尚未取出的最小元素放进堆。第一列也有序，所以第 k 行之后的元素都不小于前 k 个行首，不会改变第 k 小的值。每次只补入同一行的下一列，相同的数按位置分别计数。
+
+矩阵有 m 行、n 列，令 h = min(m,k)。时间 O(k log(h+1))，额外空间 O(h)。
+
+## 伪代码
+
+```text
+把前 min(m,k) 行的第 0 列下标放进按元素值排序的最小堆
+重复 k−1 次：
+    取出堆顶 (行, 列)
+    如果 列 + 1 < n：
+        把 (行, 列 + 1) 放进堆
+返回堆顶下标对应的矩阵元素
+```
+
+## Solution
+
+```java
+import java.util.*;
+
+class Solution {
+    private record Cell(int row, int col) {}
+
+    public int kthSmallest(int[][] matrix, int k) {
+        PriorityQueue<Cell> heap = new PriorityQueue<>(
+            Comparator.comparingInt(p -> matrix[p.row][p.col]));
+        for (int r = 0; r < Math.min(matrix.length, k); r++) {
+            heap.add(new Cell(r, 0));
+        }
+        for (int rank = 1; rank < k; rank++) {
+            Cell p = heap.remove();
+            if (p.col + 1 < matrix[0].length) {
+                heap.add(new Cell(p.row, p.col + 1));
+            }
+        }
+        Cell p = heap.element();
+        return matrix[p.row][p.col];
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 Min-Heap approach  每一行取出一个值 放进min-heap中
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 class MyHeapNode {

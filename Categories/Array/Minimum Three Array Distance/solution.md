@@ -25,7 +25,50 @@ c = {3, 4}
 
 - The minimum value is |3 - 4| + |4 - 4| + |4 - 3| = 2
 
-## Approach
+## 推荐算法
+
+**把三段距离化成极差的两倍，推进最小值所在的数组**
+
+把选出的三个值按大小记为小、中、大。小到中再到大的距离正好等于大减小，加上大到小便是两倍极差。若最小值不变，推进其他有序数组只会让最大值不变或增大，所以先推进最小值。
+
+三数组总长为 N。时间 O(N)，额外空间 O(1)。用 long 计算距离，返回时检查 int 范围。
+
+## 伪代码
+
+```text
+每个数组选首项，最佳距离 ← 正无穷
+当三个数组都有候选项时：
+    求当前三项的最小值和最大值
+    用 2 × (最大值 − 最小值) 更新最佳距离
+    如果距离已经为零，返回 0
+    从取到最小值的数组中选一个，让它的指针前进
+返回最佳距离
+```
+
+## Solution
+
+```java
+class Solution {
+    public int minDistance(int[] a, int[] b, int[] c) {
+        int i = 0, j = 0, k = 0;
+        long best = Long.MAX_VALUE;
+        while (i < a.length && j < b.length && k < c.length) {
+            int min = Math.min(a[i], Math.min(b[j], c[k]));
+            int max = Math.max(a[i], Math.max(b[j], c[k]));
+            best = Math.min(best, 2L * ((long) max - min));
+            if (best == 0) return 0;
+            if (a[i] == min) i++;
+            else if (b[j] == min) j++;
+            else k++;
+        }
+        return Math.toIntExact(best);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 吐了 这是eazy ？？
 
@@ -35,7 +78,7 @@ c = {3, 4}
 然后进行“合理“的 循环     O(nlogn)
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

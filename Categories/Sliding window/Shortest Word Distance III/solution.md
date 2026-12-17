@@ -25,7 +25,49 @@ Given word1 = “makes”, word2 = “coding”, return 1. Given word1 = "makes"
 
 - You may assume word1 and word2 are both in the list.
 
+## 推荐算法
+
+**只比较相邻的两次目标词命中**
+
+略过无关词后，最短的一对必定相邻。若中间还有一次命中，它能和某个端点组成更近的一对。目标相同时，比较同一个词相邻两次出现的位置。先计算距离再覆盖旧位置，避免把一个位置和自己配对。
+
+设有 n 个词、共 L 个字符。时间 O(n + L)，若单词比较为常数时间则为 O(n)，额外空间 O(1)。
+
+## 伪代码
+
+```text
+判断两个目标词是否相同
+上次命中位置 ← 未出现，最短距离 ← 无穷大
+依次检查原列表的每个位置 i：
+    若这个词既不是 word1 也不是 word2，跳过
+    若已有上次命中，且两个目标相同或两次命中的词不同：
+        用 i − 上次命中位置更新最短距离
+    上次命中位置 ← i
+返回最短距离
+```
+
 ## Solution
+
+```java
+class Solution {
+    public int shortestWordDistance(String[] words, String word1, String word2) {
+        boolean same = word1.equals(word2);
+        int previous = -1, best = Integer.MAX_VALUE;
+        for (int i = 0; i < words.length; i++) {
+            if (!word1.equals(words[i]) && !word2.equals(words[i])) continue;
+            if (previous >= 0 && (same || !words[previous].equals(words[i]))) {
+                best = Math.min(best, i - previous);
+            }
+            previous = i;
+        }
+        return best;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

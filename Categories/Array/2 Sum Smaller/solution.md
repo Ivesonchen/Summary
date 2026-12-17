@@ -19,7 +19,53 @@ Determine the number of pairs of elements in a given array that sum to a value s
 A = {1, 2, 2, 4, 7}, target = 7, number of pairs is 6({1,2}, {1, 2}, {1, 4}, {2, 2}, {2, 4}, {2, 4})
 ```
 
-## Approach
+## 推荐算法
+
+**排序后一次数出一整段合法搭档**
+
+若最左值加最右值严格小于目标，左端与中间的任一位置也能成对，共有 右 − 左 对。否则，右端连最小的搭档都不能选。这里按位置计数，两个相同的值仍是两个选择。
+
+时间 O(n log n)，额外空间 O(n) 用于副本。用 long 累计，返回时检查计数能否用 int 表示。
+
+## 伪代码
+
+```text
+把数组副本按升序排好，左、右从两端出发，计数 ← 0
+当左 < 右时：
+    如果两端之和严格小于目标：
+        计数增加 右 − 左
+        右移左端，换下一个较小的数
+    否则左移右端，排除这个较大的数
+返回计数
+```
+
+## Solution
+
+```java
+import java.util.Arrays;
+
+class Solution {
+    public int smallerPairs(int[] array, int target) {
+        int[] a = array.clone();
+        Arrays.sort(a);
+        int left = 0, right = a.length - 1;
+        long count = 0;
+        while (left < right) {
+            if ((long) a[left] + a[right] < target) {
+                count += right - left;
+                left++;
+            } else {
+                right--;
+            }
+        }
+        return Math.toIntExact(count);
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
 
 ```text
 option 1 : brute force   O(n) ？?  O(n ^ 2)
@@ -29,7 +75,7 @@ option 1 : brute force   O(n) ？?  O(n ^ 2)
 option 2: sort + 双指针    O(nLogn);
 ```
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

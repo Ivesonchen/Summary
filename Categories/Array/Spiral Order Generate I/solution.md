@@ -25,7 +25,52 @@ N = 3, the generated matrix is
   {7,  6,  5} }
 ```
 
+## 推荐算法
+
+**逐圈填充方阵，把每条边的结束角留给下一条边**
+
+一圈的四条边共享四个角。每条边都写入起始角，把结束角留给下一条边，就能连续写入一圈所需的 4 × (边长 − 1) 个数。下一圈沿用递增的编号，若还剩中心格就补上最后一个数。
+
+时间 O(n²)，返回方阵占 O(n²) 空间，额外空间 O(1)。编号需能用 int 表示。
+
+## 伪代码
+
+```text
+若 n² 超出 int 范围，报告编号溢出
+创建 n 阶方阵，下一个数 ← 1，圈的起止下标 ← 0 和 n − 1
+当一圈的边长至少为 2 时：
+    从左上角起，依次向右、向下、向左、向上各填 边长 − 1 格
+    每写一格就把下一个数加一，每条边的结束角留给下一条边
+    起始下标加一，终止下标减一
+若只剩中心格，在那里写下一个数
+返回方阵
+```
+
 ## Solution
+
+```java
+class Solution {
+    public int[][] spiralGenerate(int n) {
+        Math.multiplyExact(n, n);
+        int[][] result = new int[n][n];
+        int start = 0, end = n - 1, value = 1;
+        while (start < end) {
+            for (int c = start; c < end; c++) result[start][c] = value++;
+            for (int r = start; r < end; r++) result[r][end] = value++;
+            for (int c = end; c > start; c--) result[end][c] = value++;
+            for (int r = end; r > start; r--) result[r][start] = value++;
+            start++;
+            end--;
+        }
+        if (start == end) result[start][start] = value;
+        return result;
+    }
+}
+```
+
+## 原有笔记与解法
+
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {

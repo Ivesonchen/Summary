@@ -12,6 +12,54 @@ Given an m x n grid filled with non-negative numbers, find a path from the top l
 Example: grid = [[1,3,1],[1,5,1],[4,2,1]] -> 7  (1 -> 3 -> 1 -> 1 -> 1)
 ```
 
+## 推荐算法
+
+**用一行数组保存到各列的最小路径和**
+
+起点本身也要计入路径和。首行只能从左边走来，首列只能从上面走来。其他格子比较上方和左方的最小路径和，取较小者再加本格的数。因为两条路线接下来都处于同一格，就没有必要保留较贵的路线。按行从左向右更新，能同时读到上一行和本行所需的值。
+
+网格有 m 行、n 列。时间 O(mn)，额外空间 O(n)，不修改输入。
+
+## 伪代码
+
+```text
+如果网格没有行或列，返回 0
+从起点向右累加首行的数，得到首行各列的最小路径和
+依次处理剩下的每一行 i：
+    首列路径和加上当前行首格的数
+    从第二列向右处理每个位置 j：
+        上方 ← 原路径和[j]，左方 ← 已更新的路径和[j−1]
+        路径和[j] ← 较小值(上方, 左方) + grid[i][j]
+返回右下角的路径和
+```
+
+## Solution
+
+```java
+class Solution {
+	public int minPathSum(int[][] grid) {
+		if (grid.length == 0 || grid[0].length == 0) return 0;
+		int n = grid[0].length;
+		long[] cost = new long[n];
+		cost[0] = grid[0][0];
+		for (int j = 1; j < n; j++) {
+			cost[j] = cost[j - 1] + grid[0][j];
+		}
+		for (int i = 1; i < grid.length; i++) {
+			cost[0] += grid[i][0];
+			for (int j = 1; j < n; j++) {
+				cost[j] = Math.min(cost[j], cost[j - 1]) + grid[i][j];
+			}
+		}
+		return Math.toIntExact(cost[n - 1]);
+	}
+}
+```
+
+## 原有笔记与解法
+
+### 原始笔记
+
 思路：二维网格 DP。
 
 ```text
@@ -23,7 +71,7 @@ Example: grid = [[1,3,1],[1,5,1],[4,2,1]] -> 7  (1 -> 3 -> 1 -> 1 -> 1)
 
 Time  O(rows * cols) Space O(cols)
 
-## Solution
+### 原始代码（仅供对照）
 
 ```java
 public class Solution {
