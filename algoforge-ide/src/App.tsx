@@ -12,7 +12,7 @@ import ArgoPracticePage from './components/ArgoPracticePage';
 import StudyDashboard from './components/StudyDashboard';
 import { extToLanguage, extToMonaco, fetchFile, fetchProblem, fetchTree, runCode, saveSolution, savePlaygroundSolution } from './lib/api';
 import { compareRuns } from './lib/compare';
-import { indexProblems, resolveProblemLink, type ProblemTarget } from './lib/roadmap';
+import { indexProblems, resolveProblemLink, selectSolution, type ProblemTarget } from './lib/roadmap';
 import { pickReviewNext, useStudy } from './lib/study';
 import type {
   FileNode,
@@ -225,7 +225,7 @@ export default function App() {
       setTitle(problem.name);
       setActiveProblem(problem);
       setGroup(problem.group ?? null);
-      const preferred = lang ?? problem.languages.find((l) => l.ext === 'java') ?? problem.languages[0];
+      const preferred = selectSolution({ problem, language: lang });
       const ext = await loadSolution(preferred.path, preferred.ext);
       if (!ext) return;
       applyPracticeLanguage(ext);

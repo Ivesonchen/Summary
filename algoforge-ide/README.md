@@ -121,6 +121,12 @@ prefer `AZURE_STORAGE_ACCOUNT_URL` + a managed identity (no secrets in config).
 
 ## How to practice
 
+In **Playground**, expand **Companies** and choose a problem. Its write-up
+explains the algorithm in Chinese, then shows pseudocode and the matching
+Java implementation. Expand the problem and select **Java** to open the
+original source when available. The write-up keeps the company's examples
+and test cases. Identical exercises still have separate Study entries.
+
 Open **Argo practice** in the top bar or go to `/argo-practice`. Pick a section
 to see its recognition signals, techniques, and problems from the
 [practice roadmap](../Cheatsheets/Interview-Problem-Categories.md). The original

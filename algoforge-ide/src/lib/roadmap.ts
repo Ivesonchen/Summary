@@ -10,6 +10,15 @@ export type ProblemTarget = {
   language?: ProblemLanguage;
 };
 
+export function selectSolution({ problem, language }: ProblemTarget): ProblemLanguage {
+  if (language) return language;
+  if (problem.path.startsWith('Companies/')) {
+    const lesson = problem.languages.find((file) => file.path === `${problem.path}/solution.md`);
+    if (lesson) return lesson;
+  }
+  return problem.languages.find((file) => file.ext === 'java') ?? problem.languages[0];
+}
+
 export type RoadmapProblem = {
   path: string;
   title: string;

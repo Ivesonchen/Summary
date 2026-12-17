@@ -9,6 +9,7 @@ import {
   resolveDocLink,
   resolveProblemLink,
   roadmapProgress,
+  selectSolution,
 } from '../src/lib/roadmap.ts';
 
 const path = 'Practice/Pairs/Two (II)';
@@ -40,6 +41,51 @@ test('folders and migrated Java links select the default, exact files select the
   assert.deepEqual(resolveProblemLink(index, variant.path), { problem, language: variant });
   assert.equal(resolveProblemLink(index, 'Practice/Pairs/Removed/solution.java'), null);
   assert.equal(resolveProblemLink(index, `${path}/README.md`), null);
+});
+
+test('only a canonical company lesson takes precedence over the default Java solution', () => {
+  const path = 'Companies/Example/Task';
+  const java = { ext: 'java', path: `${path}/solution.java` };
+  const md = { ext: 'md', path: `${path}/solution.md` };
+  const notes = { ext: 'md', variant: 'notes', path: `${path}/solution.notes.md` };
+  const company = { ...problem, path, languages: [java, notes, md] };
+  assert.equal(selectSolution({ problem: company }), md);
+  assert.equal(selectSolution({ problem: company, language: java }), java);
+  assert.equal(selectSolution({ problem: company, language: notes }), notes);
+  assert.equal(selectSolution({ problem: { ...company, languages: [notes, java] } }), java);
+  const other = { ...problem, languages: [...problem.languages, { ext: 'java', path: `${problem.path}/solution.java` }] };
+  assert.equal(selectSolution({ problem: other }).ext, 'java');
+});
+
+async function checkJavaLesson(store, file, minimumSteps) {
+  assert.ok(file.endsWith('/solution.md'), file);
+  const lesson = await store.getFile(file);
+  assert.equal(lesson.codeExt, 'java', file);
+  const text = lesson.content.replace(/\r\n/g, '\n');
+  const algorithm = text.indexOf('\n## 推荐算法\n');
+  const steps = text.indexOf('\n## 伪代码\n');
+  const java = text.indexOf('\n## Solution\n');
+  assert.ok(algorithm >= 0 && algorithm < steps && steps < java, file);
+  assert.match(text.slice(algorithm, steps), /时间[\s\S]*空间/, file);
+  const pseudocode = text.slice(steps, java).match(/```text\n([\s\S]*?)\n```/);
+  assert.ok(pseudocode && /\p{Script=Han}/u.test(pseudocode[1]), file);
+  assert.ok(pseudocode[1].split('\n').filter((line) => line.trim()).length >= minimumSteps, file);
+}
+
+test('each company problem opens a Chinese lesson backed by its Java example', async (t) => {
+  process.env.FILE_SOURCE = 'disk';
+  process.env.LOCAL_REPO_ROOT = resolve(import.meta.dirname, '../..');
+  const store = await createFileStore();
+  const companies = (await store.getTree()).sections.find((s) => s.name === 'Companies');
+  assert.ok(companies);
+  const questions = indexProblems([companies]);
+  assert.ok(questions.size > 0);
+  for (const problem of questions.values()) {
+    const file = selectSolution({ problem });
+    assert.equal(file.path, `${problem.path}/solution.md`);
+    await checkJavaLesson(store, file.path, 4);
+  }
+  t.diagnostic(`${companies.children.length} companies, ${questions.size} lessons`);
 });
 
 test('a chapter keeps the first link per folder, its topic and the full tree title', () => {
@@ -122,19 +168,6 @@ test('the disk tree resolves the checked-in roadmap in source order', async (t) 
   t.diagnostic(`${tree.size} indexed problems, ${chapters.length} chapters, ${problems.length} links, ${total} folders`);
 
   await t.test('each exercise opens a Chinese explanation and pseudocode before the Java solution', async () => {
-    for (const file of new Set(files)) {
-      assert.ok(file.endsWith('/solution.md'), file);
-      const lesson = await store.getFile(file);
-      assert.equal(lesson.codeExt, 'java', file);
-      const text = lesson.content.replace(/\r\n/g, '\n');
-      const algorithm = text.indexOf('\n## 推荐算法\n');
-      const steps = text.indexOf('\n## 伪代码\n');
-      const java = text.indexOf('\n## Solution\n');
-      assert.ok(algorithm >= 0 && algorithm < steps && steps < java, file);
-      assert.match(text.slice(algorithm, steps), /时间[\s\S]*空间/, file);
-      const pseudocode = text.slice(steps, java).match(/```text\n([\s\S]*?)\n```/);
-      assert.ok(pseudocode && /\p{Script=Han}/u.test(pseudocode[1]), file);
-      assert.ok(pseudocode[1].split('\n').filter((line) => line.trim()).length >= 3, file);
-    }
+    for (const file of new Set(files)) await checkJavaLesson(store, file, 3);
   });
 });
