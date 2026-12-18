@@ -1,7 +1,6 @@
 import type { MouseEventHandler } from 'react';
+import { EDITOR_PATH, PRACTICE_PATH } from '../lib/navigation';
 import Icon from './Icon';
-
-export const PRACTICE_PATH = '/argo-practice';
 
 interface TopNavBarProps {
   fileName: string | null;
@@ -27,26 +26,27 @@ export default function TopNavBar({
           <Icon name="menu" size={22} />
         </button>
       )}
-      <nav aria-label="Workspace" className="flex items-center gap-3 md:gap-5 h-full shrink-0">
-        <a
-          href="/"
-          onClick={onNavigate}
-          aria-current={!inPractice ? 'page' : undefined}
-          className="text-[17px] md:text-headline-md font-semibold tracking-tight text-primary hover:text-white"
-        >
-          Playground
+      <nav aria-label="Workspace" className="flex items-center gap-2 sm:gap-3 md:gap-5 h-full shrink-0">
+        <a href="/" onClick={onNavigate} className="text-[17px] md:text-headline-md font-semibold tracking-tight text-primary hover:text-white">
+          playground
         </a>
-        <a
-          href={PRACTICE_PATH}
-          onClick={onNavigate}
-          aria-current={inPractice ? 'page' : undefined}
-          className={`flex items-center gap-1.5 h-full pt-0.5 border-b-2 text-body-sm font-semibold transition-colors ${
-            inPractice ? 'border-blue-400 text-secondary' : 'border-transparent text-on-surface-variant hover:text-secondary'
-          }`}
-        >
-          <span aria-hidden="true" className="flex"><Icon name="route" size={18} /></span>
-          Argo practice
-        </a>
+        {[
+          { href: EDITOR_PATH, label: 'Editor', current: !inPractice },
+          { href: PRACTICE_PATH, label: 'Argo practice', current: inPractice },
+        ].map(({ href, label, current }) => (
+          <a
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={current ? 'page' : undefined}
+            className={`flex items-center gap-1.5 h-full pt-0.5 border-b-2 text-body-sm font-semibold transition-colors ${
+              current ? 'border-blue-400 text-secondary' : 'border-transparent text-on-surface-variant hover:text-secondary'
+            }`}
+          >
+            {href === PRACTICE_PATH && <span aria-hidden="true" className="hidden sm:flex"><Icon name="route" size={18} /></span>}
+            {label}
+          </a>
+        ))}
       </nav>
       {(!inPractice || onCloseEditor) && (
         <div className="hidden md:flex items-center gap-sm min-w-0 text-body-sm">

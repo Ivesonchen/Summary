@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { createFileStore } from '../server/fileStore.mjs';
+import { destinations, EDITOR_PATH, routeAtPath } from '../src/lib/navigation.ts';
 import {
   ROADMAP_DOC,
   indexProblems,
@@ -28,6 +29,20 @@ const index = indexProblems([{
     { type: 'file', path: 'Practice/loose.py' },
   ],
 }]);
+
+test('home links, editor and existing practice bookmarks resolve to their own pages', () => {
+  assert.equal(routeAtPath('/'), 'home');
+  assert.deepEqual(destinations.map(({ href }) => [href, routeAtPath(href)]), [
+    ['/go-practice', 'practice'],
+    ['/eng-practice', 'english'],
+    ['/design-practice', 'design'],
+  ]);
+  assert.equal(EDITOR_PATH, '/playground');
+  assert.equal(routeAtPath(EDITOR_PATH), 'editor');
+  assert.equal(routeAtPath('/argo-practice'), 'practice');
+  assert.equal(routeAtPath('/argo-practice/'), 'practice');
+  for (const { href, page } of destinations) assert.equal(routeAtPath(`${href}/`), page);
+});
 
 test('document links decode segments without losing malformed escapes or keeping queries and fragments', () => {
   assert.equal(resolveDocLink(ROADMAP_DOC, `${href}/./solution.md?view=1#code`), `${path}/solution.md`);

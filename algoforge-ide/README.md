@@ -1,4 +1,4 @@
-# AlgoForge IDE
+# playground
 
 A web IDE for practicing the algorithm solutions in this repository. It lists every
 algorithm file (grouped into **Categories** and **Companies**), shows the chosen file's
@@ -121,13 +121,20 @@ prefer `AZURE_STORAGE_ACCOUNT_URL` + a managed identity (no secrets in config).
 
 ## How to practice
 
-In **Playground**, expand **Companies** and choose a problem. Its write-up
+The home page at `/` has three links. The code brackets open **Argo practice**
+at `/go-practice`. The **Aa** and stacked layers open preview pages at
+`/eng-practice` and `/design-practice`. Select **playground** in the workspace
+to return home.
+
+Open **Editor** in the top bar or go to `/playground`. Expand **Companies**
+and choose a problem. Its write-up
 explains the algorithm in Chinese, then shows pseudocode and the matching
 Java implementation. Expand the problem and select **Java** to open the
 original source when available. The write-up keeps the company's examples
 and test cases. Identical exercises still have separate Study entries.
 
-Open **Argo practice** in the top bar or go to `/argo-practice`. Pick a section
+Open **Argo practice** in the top bar. Existing `/argo-practice` bookmarks
+still work. Pick a section
 to see its recognition signals, techniques, and problems from the
 [practice roadmap](../Cheatsheets/Interview-Problem-Categories.md). The original
 **Roadmap** still opens the full note.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import TopNavBar, { PRACTICE_PATH } from './components/TopNavBar';
+import HomePage from './components/HomePage';
+import TopNavBar from './components/TopNavBar';
 import FileExplorer from './components/Sidebar/FileExplorer';
 import SolutionPane from './components/Editor/SolutionPane';
 import PracticePane from './components/Editor/PracticePane';
@@ -12,6 +13,7 @@ import ArgoPracticePage from './components/ArgoPracticePage';
 import StudyDashboard from './components/StudyDashboard';
 import { extToLanguage, extToMonaco, fetchFile, fetchProblem, fetchTree, runCode, saveSolution, savePlaygroundSolution } from './lib/api';
 import { compareRuns } from './lib/compare';
+import { routeAtPath, type Route } from './lib/navigation';
 import { indexProblems, resolveProblemLink, selectSolution, type ProblemTarget } from './lib/roadmap';
 import { pickReviewNext, useStudy } from './lib/study';
 import type {
@@ -41,10 +43,10 @@ const STARTER: Record<Language, string> = {
 // Languages the sandbox can run and save (extensions the playground can switch between).
 const SUPPORTED_EXTS = ['java', 'py', 'js', 'ts', 'cpp', 'c', 'go'];
 
-type Page = 'editor' | 'roadmap' | 'study' | 'practice' | 'practice-editor';
+type Page = Route | 'roadmap' | 'study' | 'practice-editor';
 
-function pageAtLocation(): Page {
-  return window.location.pathname.replace(/\/+$/, '') === PRACTICE_PATH ? 'practice' : 'editor';
+function pageAtLocation(): Route {
+  return routeAtPath(window.location.pathname);
 }
 
 export default function App() {
@@ -89,6 +91,7 @@ export default function App() {
   const [githubOpen, setGithubOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [page, setPage] = useState<Page>(pageAtLocation);
+  const onLanding = page === 'home' || page === 'english' || page === 'design';
   const inPractice = page === 'practice' || page === 'practice-editor';
   const editorVisible = page === 'editor' || page === 'practice-editor';
   const [navOpen, setNavOpen] = useState(false); // mobile sidebar drawer
@@ -112,8 +115,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = inPractice ? 'Argo practice | Playground' : 'Playground';
-  }, [inPractice]);
+    document.title = inPractice ? 'Argo practice | playground' : 'playground';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', onLanding ? '#000000' : '#131315');
+  }, [inPractice, onLanding]);
 
   // Adjustable split between the two editor panes (left width %, desktop only).
   const editorRowRef = useRef<HTMLDivElement>(null);
@@ -157,7 +161,7 @@ export default function App() {
   };
 
   // Study / spaced-repetition set (localStorage-backed).
-  const study = useStudy();
+  const study = useStudy(!onLanding);
 
   const refreshTree = useCallback(async (): Promise<Section[]> => {
     const t = await fetchTree();
@@ -167,10 +171,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (onLanding || !treeLoading) return;
     refreshTree()
       .catch((e) => setTreeError(e.message))
       .finally(() => setTreeLoading(false));
-  }, [refreshTree]);
+  }, [refreshTree, onLanding, treeLoading]);
 
   // Load one solution file into the LEFT (solution) pane and reset run state.
   // A `solution.md` write-up is shown whole (statement, notes and code); the
@@ -445,6 +450,8 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [editorVisible, page, handleRun, practice]);
+
+  if (onLanding) return <HomePage page={page} onNavigate={navigate} />;
 
   return (
     <div className="h-[100dvh] flex flex-col overflow-hidden">

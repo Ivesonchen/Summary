@@ -157,7 +157,7 @@ export interface StudyProblemRef {
 }
 
 /** React hook exposing the study set + mutators (localStorage cache + server sync). */
-export function useStudy() {
+export function useStudy(enabled: boolean) {
   const [entries, setEntries] = useState<StudyEntry[]>(() => load());
   const hydratedRef = useRef(false);
 
@@ -165,6 +165,7 @@ export function useStudy() {
   // it locally. Falls back to the localStorage copy if the server is empty or
   // unavailable.
   useEffect(() => {
+    if (!enabled || hydratedRef.current) return;
     let cancelled = false;
     (async () => {
       const remote = await fetchStudy<StudyEntry>();
@@ -186,7 +187,7 @@ export function useStudy() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   // Persist to localStorage immediately and push to the server (best-effort).
   const persist = useCallback((next: StudyEntry[]) => {

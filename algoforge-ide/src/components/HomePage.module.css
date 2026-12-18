@@ -1,0 +1,104 @@
+.canvas {
+  --ink: #ffffff;
+  --tile: #272729;
+  --action: #2997ff;
+  --focus: #0071e3;
+  display: flex;
+  height: 100dvh;
+  overflow: auto;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(8dvh, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: #000000;
+  color: var(--ink);
+  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  text-align: center;
+}
+
+.launcher,
+.preview {
+  width: min(100%, 480px);
+  margin: auto;
+}
+
+.canvas h1 {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
+}
+
+.launcher nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 1fr));
+  gap: clamp(12px, 3vw, 24px);
+  margin-top: clamp(36px, 7dvh, 64px);
+}
+
+.launcher a {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  background: var(--tile);
+}
+
+.launcher svg {
+  width: 40%;
+}
+
+.canvas a {
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+.canvas a:hover,
+.canvas a:focus-visible,
+.canvas a:active {
+  color: var(--action);
+}
+
+.canvas a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.canvas a:active {
+  transform: scale(0.95);
+}
+
+@media (max-width: 1068px) {
+  .canvas h1 { font-size: 40px; }
+}
+
+@media (max-width: 640px) {
+  .canvas h1 { font-size: 34px; }
+}
+
+@media (max-width: 419px) {
+  .canvas h1 { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas a { transition: none; }
+}
+
+.preview svg {
+  width: 56px;
+  margin: 0 auto 24px;
+}
+
+.preview h1 {
+  font-size: 28px;
+}
+
+.preview a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  font-size: 17px;
+  color: var(--action);
+}
+
+.preview a:hover {
+  text-decoration: underline;
+}
