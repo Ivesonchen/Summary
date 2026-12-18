@@ -32,7 +32,7 @@ export default function TopNavBar({
         </a>
         {[
           { href: EDITOR_PATH, label: 'Editor', current: !inPractice },
-          { href: PRACTICE_PATH, label: 'Argo practice', current: inPractice },
+          { href: PRACTICE_PATH, label: 'practice', current: inPractice },
         ].map(({ href, label, current }) => (
           <a
             key={href}

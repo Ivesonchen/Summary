@@ -1,5 +1,6 @@
 import type { MouseEventHandler } from 'react';
 import { destinations, type Destination } from '../lib/navigation';
+import MobiusStrip from './MobiusStrip';
 import styles from './HomePage.module.css';
 
 const marks = {
@@ -35,25 +36,36 @@ interface HomePageProps {
 
 export default function HomePage({ page, onNavigate }: HomePageProps) {
   return (
-    <main className={styles.canvas}>
-      {page === 'home' ? (
-        <div className={styles.launcher}>
-          <h1>playground</h1>
-          <nav aria-label="playground">
-            {destinations.map(({ page, href, label }) => (
-              <a key={page} href={href} aria-label={label} onClick={onNavigate}>
-                <Mark page={page} />
-              </a>
-            ))}
-          </nav>
+    <div className={styles.canvas}>
+      <header className={styles.header}>
+        <div className={styles.bar}>
+          {page === 'home' ? (
+            <h1 className={styles.brand}>playground</h1>
+          ) : (
+            <a className={styles.brand} href="/" onClick={onNavigate}>playground</a>
+          )}
         </div>
-      ) : (
-        <div className={styles.preview} lang="zh-CN">
-          <Mark page={page} />
-          <h1>即将开放</h1>
-          <a href="/" onClick={onNavigate}>返回首页</a>
-        </div>
-      )}
-    </main>
+      </header>
+      <main className={styles.body}>
+        {page === 'home' ? (
+          <div className={styles.launcher}>
+            <MobiusStrip />
+            <nav aria-label="playground">
+              {destinations.map(({ page, href, label }) => (
+                <a key={page} href={href} aria-label={label} onClick={onNavigate}>
+                  <Mark page={page} />
+                </a>
+              ))}
+            </nav>
+          </div>
+        ) : (
+          <div className={styles.preview} lang="zh-CN">
+            <Mark page={page} />
+            <h1>即将开放</h1>
+            <a href="/" onClick={onNavigate}>返回首页</a>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }

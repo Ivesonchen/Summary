@@ -121,33 +121,42 @@ prefer `AZURE_STORAGE_ACCOUNT_URL` + a managed identity (no secrets in config).
 
 ## How to practice
 
-The home page at `/` has three links. The code brackets open **Argo practice**
-at `/go-practice`. The **Aa** and stacked layers open preview pages at
-`/eng-practice` and `/design-practice`. Select **playground** in the workspace
-to return home.
+On the home page at `/`, drag the wireframe Möbius strip to rotate it.
+You can also focus the strip and use the arrow keys. Double-click or press
+`Home` to reset the view.
 
-Open **Editor** in the top bar or go to `/playground`. Expand **Companies**
-and choose a problem. Its write-up
-explains the algorithm in Chinese, then shows pseudocode and the matching
-Java implementation. Expand the problem and select **Java** to open the
-original source when available. The write-up keeps the company's examples
-and test cases. Identical exercises still have separate Study entries.
+The ant follows the centerline and stays visible through the diamond mesh.
+The nearer strands look silver and the farther strands look blue-gray.
+The ant brightens when its side faces you and darkens as it turns away.
+If your device requests reduced motion, the ant pauses. You can still rotate the strip.
 
-Open **Argo practice** in the top bar. Existing `/argo-practice` bookmarks
-still work. Pick a section
-to see its recognition signals, techniques, and problems from the
-[practice roadmap](../Cheatsheets/Interview-Problem-Categories.md). The original
-**Roadmap** still opens the full note.
+Select the code brackets below the strip to open **practice** at `/go-practice`.
+The other two icons open the preview pages at `/eng-practice` and `/design-practice`.
+Select **playground** in the workspace to return home.
+
+Existing `/argo-practice` bookmarks still work. Choose how to browse:
+
+- Pick a section to see its recognition signals, techniques, and problems
+  from the [practice roadmap](../Cheatsheets/Interview-Problem-Categories.md).
+- Select **Companies** below the sections, or next to the section picker on
+  mobile. Search for a company, check its progress, and select it to see its
+  problems. **All companies** returns to your filtered directory.
+
+Company problems open the Chinese explanation, pseudocode, and Java example.
+To see the original source, open **Editor** at `/playground`, expand
+**Companies**, expand the problem, and choose **Java** where available.
+**Roadmap** in the editor still opens the full note.
 
 Click a problem to open the editor beside the list. On small screens the editor
 fills the page. Write your answer in **Playground** and use **AI Chat** to ask
 about the solution or your draft. Choose **Close editor** or press `Esc` to
-return to the same section.
+return to the same section or company.
 
 Opening a problem marks it in progress for this visit. To complete it, choose
-**Done** in the solution pane and rate your recall. Argo practice uses the
+**Done** in the solution pane and rate your recall. The page uses the
 existing Study record. A completed problem counts in every section that lists
-it, but only once in the overall progress.
+it, but only once in roadmap progress. Company progress is separate. The same
+question at two companies has a distinct Study entry for each company.
 
 ### Run and compare your code
 

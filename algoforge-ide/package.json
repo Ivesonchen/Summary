@@ -8,7 +8,7 @@
     "server": "node server/index.mjs",
     "web": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --experimental-strip-types --test tests/roadmap.test.mjs tests/upload-repo-to-blob.test.mjs",
+    "test": "node --experimental-strip-types --test tests/mobius.test.mjs tests/roadmap.test.mjs tests/upload-repo-to-blob.test.mjs",
     "preview": "vite preview",
     "upload:blob": "node scripts/upload-repo-to-blob.mjs"
   },

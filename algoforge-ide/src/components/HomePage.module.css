@@ -3,35 +3,79 @@
   --tile: #272729;
   --action: #2997ff;
   --focus: #0071e3;
+  --gutter: clamp(20px, 5vw, 64px);
   display: flex;
+  flex-direction: column;
   height: 100dvh;
   overflow: auto;
-  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
-    max(8dvh, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   background: #000000;
   color: var(--ink);
   font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   text-align: center;
 }
 
-.launcher,
-.preview {
-  width: min(100%, 480px);
-  margin: auto;
+.header {
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid #232325;
 }
 
-.canvas h1 {
-  font-size: 56px;
+.bar,
+.body {
+  display: flex;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+.bar {
+  max-width: 1248px;
+  min-height: clamp(54px, 7dvh, 68px);
+  margin-inline: auto;
+  align-items: center;
+}
+
+.brand {
+  font-size: clamp(19px, 2vw, 22px);
   font-weight: 600;
-  line-height: 1.07;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.035em;
+}
+
+.bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.body {
+  flex: 1 0 auto;
+  padding-block: 24px max(7dvh, env(safe-area-inset-bottom));
+}
+
+.launcher {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  margin: auto;
+  gap: clamp(36px, 7dvh, 80px);
+}
+
+.artwork {
+  width: min(100%, 78dvh, 720px);
+  height: auto;
+  aspect-ratio: 31 / 22;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.artwork:active {
+  cursor: grabbing;
 }
 
 .launcher nav {
   display: grid;
   grid-template-columns: repeat(3, minmax(44px, 1fr));
-  gap: clamp(12px, 3vw, 24px);
-  margin-top: clamp(36px, 7dvh, 64px);
+  width: min(100%, clamp(228px, 48dvh, 408px));
+  gap: clamp(12px, 2vw, 20px);
 }
 
 .launcher a {
@@ -56,7 +100,8 @@
   color: var(--action);
 }
 
-.canvas a:focus-visible {
+.canvas a:focus-visible,
+.artwork:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
@@ -65,20 +110,19 @@
   transform: scale(0.95);
 }
 
-@media (max-width: 1068px) {
-  .canvas h1 { font-size: 40px; }
-}
-
-@media (max-width: 640px) {
-  .canvas h1 { font-size: 34px; }
-}
-
-@media (max-width: 419px) {
-  .canvas h1 { font-size: 28px; }
+@media (max-height: 480px) {
+  .bar { min-height: 48px; }
+  .body { padding-block: 12px max(16px, env(safe-area-inset-bottom)); }
+  .launcher { gap: 20px; }
+  .artwork { width: min(100%, 65dvh); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .canvas a { transition: none; }
+}
+
+.preview {
+  margin: auto;
 }
 
 .preview svg {
@@ -88,6 +132,9 @@
 
 .preview h1 {
   font-size: 28px;
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
 }
 
 .preview a {

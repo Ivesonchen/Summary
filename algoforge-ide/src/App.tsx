@@ -115,7 +115,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = inPractice ? 'Argo practice | playground' : 'playground';
+    document.title = inPractice ? 'practice | playground' : 'playground';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', onLanding ? '#000000' : '#131315');
   }, [inPractice, onLanding]);
 

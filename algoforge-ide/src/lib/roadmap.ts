@@ -26,12 +26,15 @@ export type RoadmapProblem = {
   target: ProblemTarget | null;
 };
 
-export type RoadmapSection = {
+export type PracticeGroup = {
   title: string;
+  problems: RoadmapProblem[];
+};
+
+export type RoadmapSection = PracticeGroup & {
   translation: string;
   signals: string;
   techniques: string;
-  problems: RoadmapProblem[];
 };
 
 export function resolveDocLink(docPath: string, href: string): string {
@@ -64,6 +67,26 @@ export function indexProblems(sections: Section[]): Map<string, ProblemNode> {
   }
   for (const section of sections) walk(section.children);
   return index;
+}
+
+export function groupCompanyProblems(index: ReadonlyMap<string, ProblemNode>): PracticeGroup[] {
+  const companies = new Map<string, PracticeGroup>();
+  for (const problem of index.values()) {
+    const [root, company, exercise] = problem.path.split('/', 3);
+    if (root !== 'Companies' || !company || !exercise) continue;
+    let group = companies.get(company);
+    if (!group) {
+      group = { title: company, problems: [] };
+      companies.set(company, group);
+    }
+    group.problems.push({
+      path: problem.path,
+      title: problem.name,
+      topic: null,
+      target: { problem, language: selectSolution({ problem }) },
+    });
+  }
+  return [...companies.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 export function resolveProblemLink(
@@ -129,7 +152,7 @@ export function parseRoadmap(markdown: string, index: ReadonlyMap<string, Proble
 }
 
 export function roadmapProgress(
-  sections: RoadmapSection[],
+  sections: readonly PracticeGroup[],
   donePaths: ReadonlySet<string>
 ): { completed: number; total: number } {
   const paths = new Set(sections.flatMap((section) => section.problems.map((problem) => problem.path)));

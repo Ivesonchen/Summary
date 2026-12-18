@@ -5,6 +5,7 @@ import { createFileStore } from '../server/fileStore.mjs';
 import { destinations, EDITOR_PATH, routeAtPath } from '../src/lib/navigation.ts';
 import {
   ROADMAP_DOC,
+  groupCompanyProblems,
   indexProblems,
   parseRoadmap,
   resolveDocLink,
@@ -72,6 +73,28 @@ test('only a canonical company lesson takes precedence over the default Java sol
   assert.equal(selectSolution({ problem: other }).ext, 'java');
 });
 
+test('company groups keep distinct study paths and open the preferred file for each exercise', () => {
+  const exercise = (path, extensions) => ({
+    type: 'problem', path, name: 'Two Sum',
+    languages: extensions.map((ext) => ({ ext, path: `${path}/solution.${ext}` })),
+  });
+  const zen = exercise('Companies/Zen/Two Sum', ['java']);
+  const acme = exercise('Companies/Acme/Round 1/Two Sum', ['java', 'md']);
+  const groups = groupCompanyProblems(indexProblems([{
+    name: 'Companies',
+    children: [zen, acme, exercise('Companies/Unassigned', ['java']), problem],
+  }]));
+  assert.deepEqual(groups.map((group) => group.title), ['Acme', 'Zen']);
+  assert.deepEqual(groups.flatMap((group) => group.problems.map((item) => item.target)), [
+    { problem: acme, language: acme.languages[1] },
+    { problem: zen, language: zen.languages[0] },
+  ]);
+  const done = new Set([acme.path, problem.path]);
+  assert.deepEqual(roadmapProgress(groups, done), { completed: 1, total: 2 });
+  assert.deepEqual(roadmapProgress([groups[1]], done), { completed: 0, total: 1 });
+  assert.deepEqual(groupCompanyProblems(index), []);
+});
+
 async function checkJavaLesson(store, file, minimumSteps) {
   assert.ok(file.endsWith('/solution.md'), file);
   const lesson = await store.getFile(file);
@@ -91,16 +114,24 @@ test('each company problem opens a Chinese lesson backed by its Java example', a
   process.env.FILE_SOURCE = 'disk';
   process.env.LOCAL_REPO_ROOT = resolve(import.meta.dirname, '../..');
   const store = await createFileStore();
-  const companies = (await store.getTree()).sections.find((s) => s.name === 'Companies');
+  const { sections } = await store.getTree();
+  const companies = sections.find((s) => s.name === 'Companies');
   assert.ok(companies);
   const questions = indexProblems([companies]);
   assert.ok(questions.size > 0);
-  for (const problem of questions.values()) {
-    const file = selectSolution({ problem });
-    assert.equal(file.path, `${problem.path}/solution.md`);
+  const groups = groupCompanyProblems(indexProblems(sections));
+  const exercises = groups.flatMap((group) => group.problems);
+  assert.equal(exercises.length, questions.size);
+  assert.deepEqual(new Set(exercises.map((item) => item.path)), new Set(questions.keys()));
+  for (const group of groups) {
+    assert.ok(group.problems.every((item) => item.path.startsWith(`Companies/${group.title}/`)));
+  }
+  for (const item of exercises) {
+    const file = selectSolution(item.target);
+    assert.equal(file.path, `${item.path}/solution.md`);
     await checkJavaLesson(store, file.path, 4);
   }
-  t.diagnostic(`${companies.children.length} companies, ${questions.size} lessons`);
+  t.diagnostic(`${groups.length} companies, ${exercises.length} lessons`);
 });
 
 test('a chapter keeps the first link per folder, its topic and the full tree title', () => {
